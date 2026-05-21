@@ -50,7 +50,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - .env
+    - .env.example
     - assets/images/
   fonts:
     - family: Inter

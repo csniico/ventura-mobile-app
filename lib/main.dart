@@ -14,7 +14,7 @@ void main() async {
     SystemUiMode.manual,
     overlays: SystemUiOverlay.values,
   );
-  await dotenv.load(fileName: '.env');
+  await dotenv.load(fileName: '.env.example');
   await initDependencies();
 
   runApp(
