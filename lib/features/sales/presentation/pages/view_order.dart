@@ -90,7 +90,7 @@ class _ViewOrderState extends State<ViewOrder> {
         ],
       ),
       floatingActionButton: _order.invoiceId == null
-          ? FloatingActionButton.extended(
+          ? FloatingActionButton(
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -101,13 +101,17 @@ class _ViewOrderState extends State<ViewOrder> {
                   ),
                 );
               },
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Create Invoice'),
+              tooltip: 'Create Invoice',
+              child: const HugeIcon(
+                icon: HugeIcons.strokeRoundedInvoice01,
+                color: Colors.white,
+                size: 22,
+              ),
             )
           : null,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(12.0),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

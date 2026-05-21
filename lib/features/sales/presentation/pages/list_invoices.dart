@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
+import 'package:ventura/core/presentation/themes/app_theme_tokens.dart';
 import 'package:ventura/features/sales/domain/entities/invoice_status.dart';
 import 'package:ventura/features/sales/presentation/bloc/invoice_bloc.dart';
 import 'package:ventura/features/sales/presentation/pages/view_invoice.dart';
@@ -25,21 +26,27 @@ class _ListInvoicesState extends State<ListInvoices> {
     super.dispose();
   }
 
-  Color _statusColor(InvoiceStatus status) {
+  Color _statusColor(InvoiceStatus status, AppColorTokens colors, Color errorColor) {
     switch (status) {
-      case InvoiceStatus.paid:
-        return Colors.green;
-      case InvoiceStatus.partiallyPaid:
-        return Colors.orange;
-      case InvoiceStatus.sent:
-        return Colors.blue;
-      case InvoiceStatus.overdue:
-        return Colors.red;
-      case InvoiceStatus.cancelled:
-        return Colors.grey;
-      case InvoiceStatus.draft:
-        return Colors.blueGrey;
+      case InvoiceStatus.paid:         return colors.success;
+      case InvoiceStatus.partiallyPaid: return colors.warning;
+      case InvoiceStatus.sent:         return colors.info;
+      case InvoiceStatus.overdue:      return errorColor;
+      case InvoiceStatus.cancelled:    return colors.iconMuted;
+      case InvoiceStatus.draft:        return colors.iconMuted;
     }
+  }
+
+  String _timeAgo(DateTime? date) {
+    if (date == null) return 'Unknown date';
+    final diff = DateTime.now().difference(date);
+    if (diff.inDays >= 365) return '${(diff.inDays / 365).floor()} year${(diff.inDays / 365).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 30)  return '${(diff.inDays / 30).floor()} month${(diff.inDays / 30).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 7)   return '${(diff.inDays / 7).floor()} week${(diff.inDays / 7).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 1)   return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
+    if (diff.inHours >= 1)  return '${diff.inHours} hour${diff.inHours == 1 ? '' : 's'} ago';
+    if (diff.inMinutes >= 1) return '${diff.inMinutes} minute${diff.inMinutes == 1 ? '' : 's'} ago';
+    return 'Just now';
   }
 
   String _statusLabel(InvoiceStatus status) {
@@ -90,7 +97,7 @@ class _ListInvoicesState extends State<ListInvoices> {
                 runSpacing: 8,
                 children: InvoiceStatus.values.map((status) {
                   final selected = tempStatuses.contains(status);
-                  final color = _statusColor(status);
+                  final color = _statusColor(status, context.appColors, Theme.of(context).colorScheme.error);
                   return FilterChip(
                     label: Text(_statusLabel(status)),
                     selected: selected,
@@ -318,138 +325,58 @@ class _ListInvoicesState extends State<ListInvoices> {
                       const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final invoice = invoices[index];
-                    final totalProducts =
-                        invoice.orders?.expand((o) => o.items).length ?? 0;
-                    final formattedDate = invoice.issueDate != null
-                        ? DateFormat('dd/MM/yyyy').format(invoice.issueDate!)
-                        : 'N/A';
-                    return Card(
-                      elevation: 0,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerLowest,
-                      shape: RoundedRectangleBorder(
+                    final colors = context.appColors;
+                    final statusColor = _statusColor(invoice.status, colors, Theme.of(context).colorScheme.error);
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: colors.surfaceBase,
                         borderRadius: BorderRadius.circular(12),
-                        side: BorderSide.none,
+                        border: Border.all(color: colors.subtleBorder),
                       ),
                       child: InkWell(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ViewInvoice(invoice: invoice),
-                            ),
-                          );
-                        },
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (context) => ViewInvoice(invoice: invoice)),
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Row 1: amount + status
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     'GHC ${invoice.totalAmount.toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 18,
-                                    ),
+                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 4,
-                                      horizontal: 10,
-                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: _statusColor(
-                                        invoice.status,
-                                      ).withValues(alpha: 0.12),
+                                      color: statusColor.withAlpha(30),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
                                       _statusLabel(invoice.status),
-                                      style: TextStyle(
-                                        color: _statusColor(invoice.status),
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedArrowRight01,
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                invoice.invoiceNumber,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              RichText(
-                                text: TextSpan(
-                                  text: 'Billed To: ',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                  ),
-                                  children: [
-                                    TextSpan(
-                                      text:
-                                          ' ${invoice.customer?.name ?? 'N/A'}',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Date: $formattedDate',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${invoice.orders?.length ?? 0} orders',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '$totalProducts products',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w700),
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 8),
+                              // Row 2: customer
+                              Text(
+                                invoice.customer?.name ?? 'Unknown customer',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              // Row 3: relative date
+                              Text(
+                                _timeAgo(invoice.issueDate),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.iconMuted),
                               ),
                             ],
                           ),

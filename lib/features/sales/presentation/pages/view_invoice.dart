@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
+import 'package:ventura/core/presentation/themes/app_theme_tokens.dart';
 import 'package:ventura/core/presentation/widgets/ventura_app_bar/ventura_app_bar.dart';
 import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
@@ -118,6 +119,56 @@ class _ViewInvoiceState extends State<ViewInvoice> {
         },
         child: Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          floatingActionButton: Builder(
+            builder: (context) {
+              final colors = context.appColors;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FloatingActionButton(
+                    heroTag: 'share_invoice',
+                    onPressed: isLoading || isSharing ? null : _shareInvoice,
+                    backgroundColor: colors.avatarAccent,
+                    child: isSharing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const HugeIcon(
+                            icon: HugeIcons.strokeRoundedShare08,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  FloatingActionButton(
+                    heroTag: 'download_invoice',
+                    onPressed: isLoading || isSharing ? null : _generatePdf,
+                    backgroundColor: colors.tabActive,
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const HugeIcon(
+                            icon: HugeIcons.strokeRoundedDownload01,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
           appBar: VenturaAppBar(
             title: 'Invoice Details',
             actions: [
@@ -168,65 +219,7 @@ class _ViewInvoiceState extends State<ViewInvoice> {
                         _buildItemsCard(allItems, currencyFormat),
                       const SizedBox(height: 12),
                       _buildTotalsCard(_invoice, currencyFormat),
-                      const SizedBox(height: 24),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: isLoading || isSharing
-                                ? null
-                                : _generatePdf,
-                            icon: const Icon(Icons.picture_as_pdf_outlined),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isLoading || isSharing
-                                  ? Colors.grey
-                                  : Theme.of(context).colorScheme.primary,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 16.0,
-                                horizontal: 16.0,
-                              ),
-                            ),
-                            label: Text(
-                              isLoading
-                                  ? 'Generating PDF...'
-                                  : 'View Invoice PDF',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton.icon(
-                            onPressed: isLoading || isSharing
-                                ? null
-                                : _shareInvoice,
-                            icon: const Icon(Icons.ios_share_rounded),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isLoading || isSharing
-                                  ? Colors.grey
-                                  : Theme.of(context).colorScheme.secondary,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 16.0,
-                                horizontal: 16.0,
-                              ),
-                            ),
-                            label: Text(
-                              isSharing
-                                  ? 'Preparing to share...'
-                                  : 'Share Invoice PDF',
-                              style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSecondary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                      const SizedBox(height: 100),
                     ],
                   ),
                 ),

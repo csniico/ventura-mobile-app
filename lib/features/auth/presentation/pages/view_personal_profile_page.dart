@@ -11,21 +11,20 @@ class ViewPersonalProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: VenturaAppBar(
         type: AppBarType.secondary,
         title: 'Personal Information',
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.of(context).pushNamed('/edit-profile-page');
-            },
+            onPressed: () => Navigator.of(context).pushNamed('/edit-profile-page'),
             icon: Padding(
               padding: const EdgeInsets.only(right: 8.0),
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedPencilEdit02,
-                color: Theme.of(context).appBarTheme.foregroundColor,
+                color: theme.appBarTheme.foregroundColor,
               ),
             ),
           ),
@@ -33,148 +32,208 @@ class ViewPersonalProfilePage extends StatelessWidget {
       ),
       body: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
-          if (state is Authenticated) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Center(
-                          child: ProfileUserImage(
-                            profileHeight: 84,
-                            imageUrl: state.user.avatarUrl,
+          if (state is! Authenticated) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final user = state.user;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Header
+                  Row(
+                    children: [
+                      ProfileUserImage(profileHeight: 72, imageUrl: user.avatarUrl),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${user.firstName} ${user.lastName ?? ''}'.trim(),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            user.email,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Account Information section
+                  _SectionLabel(label: 'Account Information'),
+                  const SizedBox(height: 8),
+                  _InfoCard(
+                    items: [
+                      _InfoItem(
+                        label: 'Profile Type',
+                        value: user.isSystem ? 'Owner' : 'Team Member',
+                      ),
+                      _InfoItem(
+                        label: 'Account Status',
+                        value: user.isActive ? 'Active' : 'Inactive',
+                        valueColor: user.isActive ? Colors.green : Colors.red,
+                      ),
+                      _InfoItem(
+                        label: 'Email Status',
+                        value: user.isEmailVerified ? 'Verified' : 'Unverified',
+                        valueColor: user.isEmailVerified ? Colors.green : Colors.orange,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Data & Privacy section
+                  _SectionLabel(label: 'Data & Privacy'),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: theme.dividerColor),
+                    ),
+                    child: Column(
+                      children: [
+                        _ActionTile(
+                          icon: HugeIcons.strokeRoundedDownload01,
+                          title: 'Download Data',
+                          onTap: () {},
                         ),
-                        const SizedBox(width: 16),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${state.user.firstName} ${state.user.lastName ?? ''}',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 30,
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              state.user.email,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.bodyMedium?.copyWith(fontSize: 14),
-                            ),
-                          ],
+                        SizedBox(height: 1, child: Divider(height: 1, color: theme.dividerColor)),
+                        _ActionTile(
+                          icon: HugeIcons.strokeRoundedDelete02,
+                          title: 'Delete Account',
+                          color: theme.colorScheme.error,
+                          onTap: () {},
                         ),
                       ],
                     ),
-                    const SizedBox(height: 32),
-                    Text(
-                      'Account Information',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildProfileItem(
-                      context,
-                      title: 'Profile Type',
-                      value: state.user.isSystem ? 'Owner' : 'Team Member',
-                    ),
-                    const SizedBox(height: 8),
-                    _buildProfileItem(
-                      context,
-                      title: 'Account Status',
-                      value: state.user.isActive ? 'Active' : 'Inactive',
-                    ),
-                    const SizedBox(height: 8),
-                    _buildProfileItem(
-                      context,
-                      title: 'Email Status',
-                      value: state.user.isEmailVerified
-                          ? 'Verified'
-                          : 'Unverified',
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Data & Privacy',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildActionItem(
-                      context,
-                      icon: HugeIcons.strokeRoundedDownload01,
-                      title: 'Download Data',
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 8),
-                    _buildActionItem(
-                      context,
-                      icon: HugeIcons.strokeRoundedDelete02,
-                      title: 'Delete Account',
-                      color: Theme.of(context).colorScheme.error,
-                      onTap: () {},
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            );
-          }
-          return Center(child: Text('Loading...'));
+            ),
+          );
         },
       ),
     );
   }
+}
 
-  Widget _buildProfileItem(
-    BuildContext context, {
-    required String title,
-    required String value,
-  }) {
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: Text(
-          value,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  const _SectionLabel({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      label.toUpperCase(),
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: theme.colorScheme.onSurface.withAlpha(102),
+        letterSpacing: 1.0,
+        fontWeight: FontWeight.w600,
       ),
     );
   }
+}
 
-  Widget _buildActionItem(
-    BuildContext context, {
-    required List<List<dynamic>> icon,
-    required String title,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: HugeIcon(icon: icon, color: color),
-        title: Text(
-          title,
-          style: TextStyle(fontWeight: FontWeight.w400, color: color),
+class _InfoCard extends StatelessWidget {
+  final List<_InfoItem> items;
+  const _InfoCard({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            if (i > 0) SizedBox(height: 1, child: Divider(height: 1, color: theme.dividerColor)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    items[i].label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    items[i].value,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: items[i].valueColor ?? theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoItem {
+  final String label;
+  final String value;
+  final Color? valueColor;
+  const _InfoItem({required this.label, required this.value, this.valueColor});
+}
+
+class _ActionTile extends StatelessWidget {
+  final dynamic icon;
+  final String title;
+  final Color? color;
+  final VoidCallback onTap;
+  const _ActionTile({required this.icon, required this.title, required this.onTap, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tileColor = color ?? theme.colorScheme.onSurface;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            HugeIcon(icon: icon, color: tileColor, size: 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tileColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedArrowRight01,
+              color: tileColor.withAlpha(153),
+              size: 18,
+            ),
+          ],
         ),
-        trailing: HugeIcon(
-          icon: HugeIcons.strokeRoundedArrowRight01,
-          color: color,
-        ),
-        onTap: onTap,
       ),
     );
   }

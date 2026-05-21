@@ -1,178 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:ventura/core/presentation/themes/app_theme_tokens.dart';
+
+const _primary = Color(0xFF16A34A);
+const _onPrimary = Color(0xFFFFFFFF);
+const _secondary = Color(0xFF7C3AED);
+const _tertiary = Color(0xFF4F46E5);
 
 class AppTheme {
-  // Light Theme
+  // ── Light ──────────────────────────────────────────────────────────────────
   static final ThemeData light = ThemeData(
+    useMaterial3: true,
     brightness: Brightness.light,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    // Color scheme (customize per your palette)
-    colorScheme: ColorScheme.light(
-      primary: const Color.fromARGB(255, 13, 97, 233),
-      onPrimary: Colors.white,
-      secondary: const Color(0xFF60A5FA),
-      onSecondary: Colors.white,
+    fontFamily: 'Inter',
+    scaffoldBackgroundColor: const Color(0xFFF2F2F7),
 
-      // Core surfaces
-      surface: const Color.fromARGB(
-        255,
-        249,
-        248,
-        248,
-      ), // Slightly brighter than before (neutral-50)
-      onSurface: const Color(
-        0xFF1F1F1F,
-      ), // For subtle dividers / lower emphasis
-      onSurfaceVariant: const Color(0xFF424242),
-
-      // Container family — this is what you'll use for cards
-      surfaceContainerLowest: const Color(
-        0xFFFFFFFF,
-      ), // Pure white — perfect for standout cards
-      surfaceContainerLow: const Color(0xFFD6D6D6),
-      surfaceContainer: const Color.fromARGB(255, 214, 214, 214),
-      surfaceContainerHigh: const Color.fromARGB(255, 214, 214, 214),
-      surfaceContainerHighest: const Color.fromARGB(255, 214, 214, 214),
-
-      error: const Color(0xFFEF4444),
-      onError: Colors.white,
+    colorScheme: const ColorScheme.light(
+      primary: _primary,
+      onPrimary: _onPrimary,
+      secondary: _secondary,
+      onSecondary: Color(0xFFFFFFFF),
+      tertiary: _tertiary,
+      onTertiary: Color(0xFFFFFFFF),
+      surface: Color(0xFFF2F2F7),
+      onSurface: Color(0xFF111827),
+      onSurfaceVariant: Color(0xFF525252),
+      surfaceContainerLowest: Color(0xFFFFFFFF),
+      surfaceContainerLow: Color(0xFFFFFFFF),
+      surfaceContainer: Color(0xFFF2F2F7),
+      surfaceContainerHigh: Color(0xFFE5E5EA),
+      surfaceContainerHighest: Color(0xFFD1D1D6),
+      outline: Color(0xFFE5E5EA),
+      outlineVariant: Color(0xFFD1D1D6),
+      error: Color.fromARGB(255, 239, 68, 68),
+      onError: Color(0xFFFFFFFF),
     ),
 
-    scaffoldBackgroundColor: const Color(0xFFF5F5F5), // Matches surface
+    dividerColor: const Color(0xFFE5E5EA),
 
-    cardTheme: const CardThemeData(
-      color: null, // Will use surfaceContainerLowest by default in M3
-      elevation: 0, // No shadow
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
-      ),
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-    ),
-    // neutral-100
-
-    // AppBar Theme
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: Color(0xFF1F1F1F),
+      backgroundColor: Color(0xFFFFFFFF),
+      foregroundColor: Color(0xFF111827),
       elevation: 0,
       scrolledUnderElevation: 0,
-      iconTheme: IconThemeData(color: Color(0xFF1F1F1F)),
+      centerTitle: true,
       titleTextStyle: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-        color: Color(0xFF1F1F1F),
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFF111827),
+      ),
+      iconTheme: IconThemeData(size: 28, color: Color(0xFF111827)),
+    ),
+
+    cardTheme: const CardThemeData(
+      color: Color(0xFFFFFFFF),
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+        side: BorderSide(color: Color(0xFFE5E5EA)),
       ),
     ),
 
-    // BottomNavigationBar Theme
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: Colors.white,
-      selectedItemColor: const Color(0xFF3B82F6),
-      unselectedItemColor: const Color(0xFF737373),
-      // neutral-500
-      selectedIconTheme: const IconThemeData(
-        size: 24,
-        color: Color(0xFF3B82F6),
-      ),
-      unselectedIconTheme: const IconThemeData(
-        size: 22,
-        color: Color(0xFFA3A3A3),
-      ),
-      // neutral-400
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Color(0xFFFFFFFF),
+      indicatorColor: Colors.transparent,
+    ),
+
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Color(0xFFFFFFFF),
+      selectedItemColor: _primary,
+      unselectedItemColor: Color(0xFF6B7280),
+      selectedIconTheme: IconThemeData(size: 24, color: _primary),
+      unselectedIconTheme: IconThemeData(size: 22, color: Color(0xFF6B7280)),
       showUnselectedLabels: true,
-      elevation: 8,
+      elevation: 0,
     ),
 
-    // Icon theme for general icons
-    iconTheme: const IconThemeData(
-      color: Color(0xFF262626), // neutral-800
-      size: 24,
-    ),
+    iconTheme: const IconThemeData(color: Color(0xFF111827), size: 22),
 
-    // Text Theme — using your Noto Sans font weights
-    textTheme: const TextTheme(
-      displayLarge: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w800, // ExtraBold
-        fontSize: 57,
-      ),
-      displayMedium: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w700, // Bold
-        fontSize: 45,
-      ),
-      displaySmall: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w600, // SemiBold
-        fontSize: 36,
-      ),
-      headlineLarge: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w800,
-        fontSize: 36,
-      ),
-      headlineMedium: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w600,
-        fontSize: 28,
-      ),
-      headlineSmall: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w500, // Medium
-        fontSize: 24,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w500,
-        fontSize: 16,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w400, // Regular
-        fontSize: 16,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w400,
-        fontSize: 14,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w300, // Light (if you have Light)
-        fontSize: 12,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-      labelSmall: TextStyle(
-        fontFamily: 'Inter',
-        fontWeight: FontWeight.w400,
-        fontSize: 11,
-      ),
-    ),
-
-    // Input (TextField) Theme
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xFFFFFFFF),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      fillColor: const Color(0xFFF1F8F1),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD4D4D4)), // neutral-300
+        borderSide: const BorderSide(color: Color(0xFFD4D4D4)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -180,335 +96,628 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: const Color(0xFF3B82F6), width: 2),
+        borderSide: const BorderSide(color: _primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Color(0xFFEF4444)),
       ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 2),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+      ),
       labelStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w500,
-        color: Color(0xFF525252), // neutral-600
+        fontSize: 14,
+        color: Color(0xFF525252),
       ),
       hintStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
+        fontSize: 14,
         color: Color(0xFF838383),
       ),
       errorStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
+        fontSize: 12,
         color: Color(0xFFEF4444),
       ),
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontWeight: FontWeight.w600,
           fontSize: 16,
         ),
-        backgroundColor: const Color(0xFF3B82F6),
-        // blue-500
+        backgroundColor: _primary,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: const Color(0xFFE5E5E5),
-        // neutral-200
-        disabledForegroundColor: const Color(0xFFA3A3A3),
-        // neutral-400
-        elevation: 2,
+        disabledBackgroundColor: const Color(0xFFA3A3A3),
+        disabledForegroundColor: const Color(0xFF363535),
+        elevation: 0,
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+        ),
+        side: const BorderSide(color: Color(0xFFD4D4D4)),
+        foregroundColor: Color(0xFF111827),
       ),
     ),
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        foregroundColor: _primary,
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
         ),
       ),
     ),
 
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       shape: CircleBorder(),
+      backgroundColor: _primary,
+      foregroundColor: Colors.white,
     ),
 
     dialogTheme: const DialogThemeData(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
-    ),
-
-    fontFamily: 'Inter',
-  );
-
-  // Dark Theme
-  static final ThemeData dark = ThemeData(
-    brightness: Brightness.dark,
-    splashFactory: NoSplash.splashFactory,
-    highlightColor: Colors.transparent,
-
-    colorScheme: ColorScheme.dark(
-      primary: const Color(0xFF3B82F6),
-      onPrimary: Colors.white,
-      secondary: const Color(0xFF60A5FA),
-      onSecondary: Colors.white,
-
-      // Your requested dark surface as base
-      surface: const Color.fromARGB(255, 46, 52, 56), // #2E3438
-      onSurface: Colors.white, // light gray-blue — good readability
-      onSurfaceVariant: Colors.white, // muted blue-gray text
-      // Container family — layered around your #2E3438 base
-      surfaceContainerLowest: const Color(
-        0xFF1A1F22,
-      ), // deepest layer / background-like
-      surfaceContainerLow: const Color(0xFF24292D),
-      surfaceContainer: const Color.fromARGB(
-        255,
-        46,
-        52,
-        56,
-      ), // matches surface
-      surfaceContainerHigh: const Color(
-        0xFF5A6369,
-      ), // ← recommended for cards — clearly lighter
-      surfaceContainerHighest: const Color(
-        0xFF6B747B,
-      ), // strongest emphasis / selected/hover
-
-      error: const Color(0xFFF87171), // softer red for dark mode
-      onError: const Color(0xFF1F1F1F),
-    ),
-
-    scaffoldBackgroundColor: const Color(0xFF171717),
-
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF1A1F22),
-      foregroundColor: Colors.white,
       elevation: 0,
-      scrolledUnderElevation: 0,
-      iconTheme: IconThemeData(color: Colors.white),
-      titleTextStyle: TextStyle(
+    ),
+
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      elevation: 0,
+    ),
+
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      side: const BorderSide(color: Color(0xFFE5E5EA)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      labelStyle: const TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-        color: Colors.white,
+        fontWeight: FontWeight.w500,
+        fontSize: 13,
       ),
     ),
-
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: const Color(0xFF2C2C2C),
-      selectedItemColor: const Color(0xFF60A5FA),
-      unselectedItemColor: const Color(0xFF707070),
-      // neutral-600
-      selectedIconTheme: const IconThemeData(
-        size: 24,
-        color: Color(0xFF60A5FA),
-      ),
-      unselectedIconTheme: const IconThemeData(
-        size: 22,
-        color: Color(0xFF707070),
-      ),
-      showUnselectedLabels: true,
-      elevation: 8,
-    ),
-
-    iconTheme: const IconThemeData(color: Color(0xFFF5F5F5), size: 24),
 
     textTheme: const TextTheme(
       displayLarge: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w800,
-        fontSize: 57,
-        color: Color(0xFFF5F5F5),
+        fontWeight: FontWeight.w600,
+        fontSize: 32,
+        height: 1.2,
       ),
       displayMedium: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w700,
-        fontSize: 45,
-        color: Color(0xFFF5F5F5),
+        fontWeight: FontWeight.w600,
+        fontSize: 28,
+        height: 1.2,
       ),
       displaySmall: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w600,
-        fontSize: 36,
-        color: Color(0xFFF5F5F5),
+        fontSize: 24,
+        height: 1.2,
+      ),
+      headlineLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 24,
+        height: 1.2,
       ),
       headlineMedium: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w600,
-        fontSize: 28,
-        color: Color(0xFFF5F5F5),
+        fontSize: 20,
+        height: 1.2,
       ),
       headlineSmall: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w500,
-        fontSize: 24,
-        color: Color(0xFFF5F5F5),
+        fontWeight: FontWeight.w600,
+        fontSize: 18,
+        height: 1.2,
       ),
       titleLarge: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-        color: Color(0xFFF5F5F5),
+        fontWeight: FontWeight.w500,
+        fontSize: 18,
+        height: 1.3,
       ),
       titleMedium: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w500,
         fontSize: 16,
-        color: Color(0xFFF5F5F5),
+        height: 1.3,
       ),
       titleSmall: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w500,
         fontSize: 14,
-        color: Color(0xFFF5F5F5),
+        height: 1.3,
       ),
       bodyLarge: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
         fontSize: 16,
-        color: Color(0xFFF5F5F5),
+        height: 1.5,
       ),
       bodyMedium: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
         fontSize: 14,
-        color: Color(0xFFF5F5F5),
+        height: 1.5,
       ),
       bodySmall: TextStyle(
         fontFamily: 'Inter',
-        fontWeight: FontWeight.w300,
+        fontWeight: FontWeight.w400,
         fontSize: 12,
-        color: Color(0xFFB0B0B0), // slightly lighter neutral
+        height: 1.4,
       ),
       labelLarge: TextStyle(
         fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+        height: 1.2,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: 'Inter',
         fontWeight: FontWeight.w500,
         fontSize: 14,
-        color: Color(0xFFF5F5F5),
+        height: 1.2,
       ),
       labelSmall: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
-        fontSize: 11,
-        color: Color(0xFFB0B0B0),
+        fontSize: 12,
+        height: 1.2,
       ),
     ),
 
+    extensions: const <ThemeExtension<dynamic>>[
+      AppColorTokens(
+        scaffoldBase: Color(0xFFF2F2F7),
+        surfaceBase: Color(0xFFFFFFFF),
+        subtleBorder: Color(0xFFE5E5EA),
+        iconMuted: Color(0xFF6B7280),
+        tabActive: Color(0xFF16A34A),
+        tabInactive: Color(0xFF6B7280),
+        avatarAccent: Color(0xFF7C3AED),
+        playerAccent: Color(0xFF4F46E5),
+        success: Color(0xFF4CAF50),
+        warning: Color(0xFFFF9800),
+        info: Color(0xFF2196F3),
+      ),
+      AppShapeTokens(xs: 8, sm: 10, md: 12, lg: 16, xl: 20, pill: 999),
+      AppSpacingTokens(
+        s4: 4,
+        s8: 8,
+        s12: 12,
+        s16: 16,
+        s20: 20,
+        s24: 24,
+        s32: 32,
+        s40: 40,
+        s48: 48,
+      ),
+      AppIconSizeTokens(
+        xs: 16,
+        sm: 18,
+        md: 20,
+        def: 22,
+        lg: 24,
+        xl: 28,
+        hero: 32,
+      ),
+      AppComponentTokens(
+        buttonHeight: 52,
+        inputHeight: 52,
+        appBarIconSize: 28,
+        navIconSelected: 24,
+        navIconUnselected: 22,
+        chipHeight: 32,
+        listItemMinHeight: 56,
+      ),
+    ],
+  );
+
+  // ── Dark ───────────────────────────────────────────────────────────────────
+  static final ThemeData dark = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    fontFamily: 'Inter',
+    scaffoldBackgroundColor: const Color(0xFF0B0B0C),
+
+    colorScheme: const ColorScheme.dark(
+      primary: _primary,
+      onPrimary: _onPrimary,
+      secondary: _secondary,
+      onSecondary: Color(0xFFFFFFFF),
+      tertiary: _tertiary,
+      onTertiary: Color(0xFFFFFFFF),
+      surface: Color.fromARGB(255, 9, 9, 10),
+      onSurface: Color(0xFFFFFFFF),
+      onSurfaceVariant: Color(0xFFA3A3A3),
+      surfaceContainerLowest: Color.fromARGB(255, 23, 23, 24),
+      surfaceContainerLow: Color.fromARGB(255, 23, 23, 24),
+      surfaceContainer: Color(0xFF2C2C2E),
+      surfaceContainerHigh: Color(0xFF3A3A3C),
+      surfaceContainerHighest: Color(0xFF48484A),
+      outline: Color.fromARGB(255, 23, 23, 24),
+      outlineVariant: Color(0xFF3A3A3C),
+      error: Color(0xFFDC2626),
+      onError: Color(0xFFFFFFFF),
+    ),
+
+    dividerColor: const Color.fromARGB(255, 23, 23, 24),
+
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Color.fromARGB(255, 23, 23, 24),
+      foregroundColor: Color(0xFFFFFFFF),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: true,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFFFFFFFF),
+      ),
+      iconTheme: IconThemeData(size: 28, color: Color(0xFFFFFFFF)),
+    ),
+
+    cardTheme: const CardThemeData(
+      color: Color.fromARGB(255, 23, 23, 24),
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+        side: BorderSide(color: Color.fromARGB(255, 23, 23, 24)),
+      ),
+    ),
+
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Color.fromARGB(255, 23, 23, 24),
+      indicatorColor: Colors.transparent,
+    ),
+
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Color.fromARGB(255, 23, 23, 24),
+      selectedItemColor: _primary,
+      unselectedItemColor: Color(0xFF9CA3AF),
+      selectedIconTheme: IconThemeData(size: 24, color: _primary),
+      unselectedIconTheme: IconThemeData(size: 22, color: Color(0xFF9CA3AF)),
+      showUnselectedLabels: true,
+      elevation: 0,
+    ),
+
+    iconTheme: const IconThemeData(color: Color(0xFFFFFFFF), size: 22),
+
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xFF1A1F22),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      fillColor: const Color.fromARGB(255, 23, 23, 24),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+        borderSide: const BorderSide(color: Color.fromARGB(255, 23, 23, 24)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+        borderSide: const BorderSide(color: Color.fromARGB(255, 23, 23, 24)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 2),
+        borderSide: const BorderSide(color: _primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Color(0xFFDC2626)),
       ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 2),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF3A3A3C)),
+      ),
       labelStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w500,
+        fontSize: 14,
         color: Color(0xFF707070),
       ),
       hintStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
+        fontSize: 14,
         color: Color(0xFFA3A3A3),
       ),
       errorStyle: const TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.w400,
+        fontSize: 12,
         color: Color(0xFFDC2626),
       ),
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontWeight: FontWeight.w600,
           fontSize: 16,
         ),
-        backgroundColor: const Color(0xFF2563EB),
-        // blue-500
+        backgroundColor: _primary,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: const Color(0xFF404040),
-        // neutral-700
-        disabledForegroundColor: const Color(0xFF737373),
-        // neutral-500
-        elevation: 2,
+        disabledBackgroundColor: const Color(0xFF737373),
+        disabledForegroundColor: const Color.fromARGB(255, 23, 23, 24),
+        elevation: 0,
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+        ),
+        side: const BorderSide(color: Color.fromARGB(255, 23, 23, 24)),
+        foregroundColor: Color(0xFFFFFFFF),
       ),
     ),
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        foregroundColor: _primary,
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
         ),
       ),
     ),
 
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       shape: CircleBorder(),
+      backgroundColor: _primary,
+      foregroundColor: Colors.white,
     ),
 
     dialogTheme: const DialogThemeData(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+      elevation: 0,
+    ),
+
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      elevation: 0,
+    ),
+
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      side: const BorderSide(color: Color.fromARGB(255, 23, 23, 24)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      labelStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w500,
+        fontSize: 13,
       ),
     ),
 
-    fontFamily: 'Inter',
+    textTheme: const TextTheme(
+      displayLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 32,
+        height: 1.2,
+      ),
+      displayMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 28,
+        height: 1.2,
+      ),
+      displaySmall: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 24,
+        height: 1.2,
+      ),
+      headlineLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 24,
+        height: 1.2,
+      ),
+      headlineMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 20,
+        height: 1.2,
+      ),
+      headlineSmall: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 18,
+        height: 1.2,
+      ),
+      titleLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w500,
+        fontSize: 18,
+        height: 1.3,
+      ),
+      titleMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w500,
+        fontSize: 16,
+        height: 1.3,
+      ),
+      titleSmall: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w500,
+        fontSize: 14,
+        height: 1.3,
+      ),
+      bodyLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w400,
+        fontSize: 16,
+        height: 1.5,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w400,
+        fontSize: 14,
+        height: 1.5,
+      ),
+      bodySmall: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w400,
+        fontSize: 12,
+        height: 1.4,
+      ),
+      labelLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+        height: 1.2,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w500,
+        fontSize: 14,
+        height: 1.2,
+      ),
+      labelSmall: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w400,
+        fontSize: 12,
+        height: 1.2,
+      ),
+    ),
+
+    extensions: const <ThemeExtension<dynamic>>[
+      AppColorTokens(
+        scaffoldBase: Color(0xFF0B0B0C),
+        surfaceBase: Color.fromARGB(255, 23, 23, 24),
+        subtleBorder: Color.fromARGB(255, 23, 23, 24),
+        iconMuted: Color(0xFF9CA3AF),
+        tabActive: Color(0xFF16A34A),
+        tabInactive: Color(0xFF9CA3AF),
+        avatarAccent: Color(0xFF7C3AED),
+        playerAccent: Color(0xFF4F46E5),
+        success: Color(0xFF4CAF50),
+        warning: Color(0xFFFF9800),
+        info: Color(0xFF2196F3),
+      ),
+      AppShapeTokens(xs: 8, sm: 10, md: 12, lg: 16, xl: 20, pill: 999),
+      AppSpacingTokens(
+        s4: 4,
+        s8: 8,
+        s12: 12,
+        s16: 16,
+        s20: 20,
+        s24: 24,
+        s32: 32,
+        s40: 40,
+        s48: 48,
+      ),
+      AppIconSizeTokens(
+        xs: 16,
+        sm: 18,
+        md: 20,
+        def: 22,
+        lg: 24,
+        xl: 28,
+        hero: 32,
+      ),
+      AppComponentTokens(
+        buttonHeight: 52,
+        inputHeight: 52,
+        appBarIconSize: 28,
+        navIconSelected: 24,
+        navIconUnselected: 22,
+        chipHeight: 32,
+        listItemMinHeight: 56,
+      ),
+    ],
   );
 }

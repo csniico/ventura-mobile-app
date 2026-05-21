@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
+import 'package:ventura/core/presentation/themes/app_theme_tokens.dart';
 import 'package:ventura/core/services/user_service.dart';
 import 'package:ventura/features/sales/domain/entities/order_status.dart';
 import 'package:ventura/features/sales/presentation/bloc/order_bloc.dart';
@@ -27,19 +28,26 @@ class _ListOrdersState extends State<ListOrders> {
     super.dispose();
   }
 
-  Color _getStatusColor(OrderStatus? status) {
+  Color _getStatusColor(OrderStatus? status, AppColorTokens colors, Color errorColor) {
     switch (status?.name) {
-      case 'pending':
-        return Colors.orange;
-      case 'confirmed':
-        return Colors.blue;
-      case 'completed':
-        return Colors.green;
-      case 'cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
+      case 'pending':   return colors.warning;
+      case 'confirmed': return colors.info;
+      case 'completed': return colors.success;
+      case 'cancelled': return errorColor;
+      default:          return colors.iconMuted;
     }
+  }
+
+  String _timeAgo(DateTime? date) {
+    if (date == null) return 'Unknown date';
+    final diff = DateTime.now().difference(date);
+    if (diff.inDays >= 365) return '${(diff.inDays / 365).floor()} year${(diff.inDays / 365).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 30)  return '${(diff.inDays / 30).floor()} month${(diff.inDays / 30).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 7)   return '${(diff.inDays / 7).floor()} week${(diff.inDays / 7).floor() == 1 ? '' : 's'} ago';
+    if (diff.inDays >= 1)   return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
+    if (diff.inHours >= 1)  return '${diff.inHours} hour${diff.inHours == 1 ? '' : 's'} ago';
+    if (diff.inMinutes >= 1) return '${diff.inMinutes} minute${diff.inMinutes == 1 ? '' : 's'} ago';
+    return 'Just now';
   }
 
   String _statusLabel(OrderStatus status) {
@@ -84,7 +92,7 @@ class _ListOrdersState extends State<ListOrders> {
                 runSpacing: 8,
                 children: OrderStatus.values.map((status) {
                   final selected = tempStatuses.contains(status);
-                  final color = _getStatusColor(status);
+                  final color = _getStatusColor(status, context.appColors, Theme.of(context).colorScheme.error);
                   return FilterChip(
                     label: Text(_statusLabel(status)),
                     selected: selected,
@@ -374,116 +382,55 @@ class _ListOrdersState extends State<ListOrders> {
                         const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final order = orders[index];
-
-                      return Card(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerLowest,
-                        elevation: 0,
+                      final colors = context.appColors;
+                      final statusColor = _getStatusColor(order.status, colors, Theme.of(context).colorScheme.error);
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: colors.surfaceBase,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: colors.subtleBorder),
+                        ),
                         child: InkWell(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    ViewOrder(order: order),
-                              ),
-                            );
-                          },
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (context) => ViewOrder(order: order)),
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           child: Padding(
-                            padding: const EdgeInsets.all(16.0),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'GHC ${order.totalAmount.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18,
-                                      ),
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
-                                        color: _getStatusColor(
-                                          order.status,
-                                        ).withValues(alpha: 0.15),
-                                        borderRadius:
-                                            BorderRadius.circular(6),
+                                        color: statusColor.withAlpha(30),
+                                        borderRadius: BorderRadius.circular(20),
                                       ),
                                       child: Text(
-                                        order.status.name.toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              _getStatusColor(order.status),
-                                        ),
+                                        _statusLabel(order.status).toUpperCase(),
+                                        style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w700),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Order Number',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          order.orderNumber,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          'Products',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${order.items.length}',
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  order.customer?.name ?? 'Unknown customer',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _timeAgo(order.createdAt),
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.iconMuted),
                                 ),
                               ],
                             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:ventura/core/presentation/widgets/ventura_app_bar/ventura_app_bar.dart';
 import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/core/services/user_service.dart';
@@ -275,6 +276,27 @@ class _EditOrderState extends State<EditOrder> {
         appBar: VenturaAppBar(
           title: 'Update Order Status',
         ),
+        floatingActionButton: widget.order.status == OrderStatus.completed &&
+                widget.order.invoiceId == null
+            ? FloatingActionButton(
+                onPressed: _isCreatingInvoice ? null : _createInvoice,
+                tooltip: 'Create Invoice',
+                child: _isCreatingInvoice
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const HugeIcon(
+                        icon: HugeIcons.strokeRoundedInvoice01,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+              )
+            : null,
         body: MultiBlocListener(
           listeners: [
             BlocListener<OrderBloc, OrderState>(
@@ -363,42 +385,7 @@ class _EditOrderState extends State<EditOrder> {
               ),
             ),
           ),
-          if (isCompleted && !hasInvoice) ...[
-            const SizedBox(height: 32),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isCreatingInvoice ? null : _createInvoice,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  ),
-                  icon: _isCreatingInvoice
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.receipt_long_outlined),
-                  label: Text(
-                    _isCreatingInvoice
-                        ? 'Creating invoice...'
-                        : 'Create Invoice',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          if (isCompleted && !hasInvoice) const SizedBox(height: 80),
           if (isCompleted && hasInvoice) ...[
             const SizedBox(height: 16),
             Padding(

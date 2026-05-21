@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:ventura/core/presentation/themes/app_theme_tokens.dart';
 import 'package:ventura/core/services/user_service.dart';
 import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ventura/features/sales/presentation/bloc/customer_bloc.dart';
@@ -80,27 +81,6 @@ class _ListCustomersState extends State<ListCustomers> {
         context,
       ).showSnackBar(SnackBar(content: Text('Error importing contacts: $e')));
     }
-  }
-
-  Color _getCustomerAvatarColor(dynamic customer) {
-    final colors = [
-      Colors.red,
-      Colors.pink,
-      Colors.purple,
-      Colors.indigo,
-      Colors.blue,
-      Colors.cyan,
-      Colors.teal,
-      Colors.green,
-      Colors.lime,
-      Colors.yellow,
-      Colors.amber,
-      Colors.orange,
-      Colors.deepOrange,
-    ];
-
-    final index = customer.id.hashCode % colors.length;
-    return colors[index.abs()];
   }
 
   List<dynamic> _filterCustomers(List<dynamic> customers) {
@@ -394,72 +374,73 @@ class _ListCustomersState extends State<ListCustomers> {
                     ),
                     // Customers in this section
                     ...customers.map((customer) {
+                      final colors = context.appColors;
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 8.0),
-                        child: Card(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerLowest,
-                          elevation: 0,
-                          child: ListTile(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceBase,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: colors.subtleBorder),
+                          ),
+                          child: InkWell(
                             onTap: () async {
                               final customerBloc = context.read<CustomerBloc>();
-                              final result = await Navigator.of(context)
-                                  .push<Object?>(
-                                    MaterialPageRoute(
-                                      builder: (ctx) => BlocProvider.value(
-                                        value: customerBloc,
-                                        child: ViewCustomer(customer: customer),
-                                      ),
-                                    ),
-                                  );
-
-                              // If an order was created, refresh the orders list
+                              final result = await Navigator.of(context).push<Object?>(
+                                MaterialPageRoute(
+                                  builder: (ctx) => BlocProvider.value(
+                                    value: customerBloc,
+                                    child: ViewCustomer(customer: customer),
+                                  ),
+                                ),
+                              );
                               if (result == true && context.mounted) {
                                 context.read<OrderBloc>().add(
                                   OrderGetListEvent(
-                                    businessId:
-                                        (context.read<AuthBloc>().state
-                                                as Authenticated)
-                                            .user
-                                            .businessId,
+                                    businessId: (context.read<AuthBloc>().state as Authenticated).user.businessId,
                                   ),
                                 );
                               }
                             },
-                            leading: CircleAvatar(
-                              backgroundColor: _getCustomerAvatarColor(
-                                customer,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: colors.avatarAccent.withAlpha(30),
+                                    child: HugeIcon(icon: HugeIcons.strokeRoundedUser, color: colors.avatarAccent, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          customer.name,
+                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          customer.email ?? 'No email provided',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.iconMuted),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          customer.phone ?? 'No phone provided',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.iconMuted),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right, color: colors.iconMuted, size: 20),
+                                ],
                               ),
-                              child: HugeIcon(
-                                icon: HugeIcons.strokeRoundedUser,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                            title: Text(
-                              customer.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 4.0),
-                              child: Text(
-                                customer.phone ??
-                                    customer.email ??
-                                    'No contact info',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.5),
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            trailing: HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrowRight01,
-                              size: 20,
                             ),
                           ),
                         ),

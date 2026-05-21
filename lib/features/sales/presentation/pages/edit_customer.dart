@@ -5,7 +5,6 @@ import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/core/services/user_service.dart';
 import 'package:ventura/features/sales/domain/entities/customer_entity.dart';
 import 'package:ventura/features/sales/presentation/bloc/customer_bloc.dart';
-import 'package:ventura/features/sales/presentation/widgets/sales_text_input_field.dart';
 import 'package:ventura/init_dependencies.dart';
 
 class EditCustomer extends StatefulWidget {
@@ -75,13 +74,12 @@ class _EditCustomerState extends State<EditCustomer> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return BlocProvider(
       create: (context) => serviceLocator<CustomerBloc>(),
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: VenturaAppBar(
-          title: 'Update Customer',
-        ),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: VenturaAppBar(title: 'Update Customer'),
         body: BlocConsumer<CustomerBloc, CustomerState>(
           listener: (context, state) {
             if (state is CustomerUpdateSuccessState) {
@@ -95,57 +93,77 @@ class _EditCustomerState extends State<EditCustomer> {
             final isLoading = state is CustomerLoadingState;
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Existing form starts here
-                    SalesTextInputField(
-                      controller: _nameController,
-                      title: 'Customer Name *',
-                      hintText: _nameController.text.isEmpty
-                          ? 'eg. Kofi Agyeman'
-                          : _nameController.text,
-                      shouldValidate: true,
-                      onSaved: (value) {},
+                    Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: theme.dividerColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _FieldSection(
+                            label: 'Customer Name *',
+                            child: TextFormField(
+                              controller: _nameController,
+                              style: theme.textTheme.bodyMedium,
+                              decoration: _inputDecoration(context, hint: 'e.g. Kofi Agyeman'),
+                              validator: (v) =>
+                                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                            ),
+                          ),
+                          Divider(height: 1, color: theme.dividerColor),
+                          _FieldSection(
+                            label: 'Email (optional)',
+                            child: TextFormField(
+                              controller: _emailController,
+                              style: theme.textTheme.bodyMedium,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: _inputDecoration(
+                                context,
+                                hint: 'e.g. kofi.agyeman@example.com',
+                              ),
+                            ),
+                          ),
+                          Divider(height: 1, color: theme.dividerColor),
+                          _FieldSection(
+                            label: 'Phone (optional)',
+                            child: TextFormField(
+                              controller: _phoneController,
+                              style: theme.textTheme.bodyMedium,
+                              keyboardType: TextInputType.phone,
+                              decoration: _inputDecoration(context, hint: '0241234567'),
+                            ),
+                          ),
+                          Divider(height: 1, color: theme.dividerColor),
+                          _FieldSection(
+                            label: 'Notes (optional)',
+                            child: TextFormField(
+                              controller: _notesController,
+                              style: theme.textTheme.bodyMedium,
+                              minLines: 3,
+                              maxLines: 5,
+                              decoration: _inputDecoration(
+                                context,
+                                hint:
+                                    'e.g. Likes extra spicy food, allergic to peanuts...',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    SalesTextInputField(
-                      controller: _emailController,
-                      title: 'Email (optional)',
-                      hintText: _emailController.text.isEmpty
-                          ? 'eg. kofi.agyeman@example.com'
-                          : _emailController.text,
-                      inputType: TextInputType.emailAddress,
-                      onSaved: (value) {},
-                    ),
-                    const SizedBox(height: 16),
-                    SalesTextInputField(
-                      controller: _phoneController,
-                      title: 'Phone (optional)',
-                      hintText: _phoneController.text.isEmpty
-                          ? '0241234567'
-                          : _phoneController.text,
-                      inputType: TextInputType.phone,
-                      onSaved: (value) {},
-                    ),
-                    const SizedBox(height: 16),
-                    SalesTextInputField(
-                      controller: _notesController,
-                      title: 'Notes (optional)',
-                      min: 5,
-                      hintText: _notesController.text.isEmpty
-                          ? 'e.g. Likes extra spicy food, allergic to peanuts, met at the networking event...'
-                          : _notesController.text,
-                      onSaved: (value) {},
-                    ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 28),
                     ElevatedButton(
                       onPressed: isLoading ? null : () => _submitForm(context),
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                       child: isLoading
                           ? const SizedBox(
@@ -153,17 +171,12 @@ class _EditCustomerState extends State<EditCustomer> {
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
+                                color: Colors.white,
                               ),
                             )
                           : const Text(
                               'Update Customer',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                             ),
                     ),
                   ],
@@ -175,4 +188,49 @@ class _EditCustomerState extends State<EditCustomer> {
       ),
     );
   }
+}
+
+class _FieldSection extends StatelessWidget {
+  final String label;
+  final Widget child;
+  const _FieldSection({required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurface.withAlpha(102),
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+InputDecoration _inputDecoration(BuildContext context, {required String hint}) {
+  final theme = Theme.of(context);
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(color: theme.colorScheme.onSurface.withAlpha(77), fontSize: 14),
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
+    filled: false,
+    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+    errorStyle: TextStyle(color: theme.colorScheme.error, fontSize: 11),
+  );
 }

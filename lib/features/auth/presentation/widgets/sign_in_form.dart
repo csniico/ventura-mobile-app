@@ -6,9 +6,7 @@ import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ventura/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:ventura/init_dependencies.dart';
-import 'package:ventura/features/auth/presentation/widgets/auth_field.dart';
 import 'package:ventura/features/auth/presentation/widgets/sign_in_with_google.dart';
-import 'package:ventura/features/auth/presentation/widgets/submit_form_button.dart';
 import 'package:ventura/features/auth/presentation/widgets/verify_email_form.dart';
 
 class SignInForm extends StatefulWidget {
@@ -21,11 +19,8 @@ class SignInForm extends StatefulWidget {
 class _SignInFormState extends State<SignInForm> {
   final routes = AppRoutes.instance;
   final _formKey = GlobalKey<FormState>();
-  String? serverUrl = const String.fromEnvironment('SERVER_URL').isEmpty
-      ? null
-      : const String.fromEnvironment('SERVER_URL');
-  String? _email = "";
-  String? _password = "";
+  String? _email = '';
+  String? _password = '';
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _isDisabled = false;
@@ -33,18 +28,17 @@ class _SignInFormState extends State<SignInForm> {
   @override
   void reassemble() {
     super.reassemble();
-    // Reset state on hot reload
-    resetButtonState();
+    _resetButtonState();
   }
 
-  void resetButtonState() {
+  void _resetButtonState() {
     setState(() {
       _isDisabled = false;
       _isLoading = false;
     });
   }
 
-  void _handleSubmit(BuildContext context) async {
+  void _handleSubmit(BuildContext context) {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
       setState(() {
@@ -57,148 +51,187 @@ class _SignInFormState extends State<SignInForm> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return BlocProvider(
-      create: (context) => serviceLocator<LoginCubit>(),
+      create: (_) => serviceLocator<LoginCubit>(),
       child: BlocConsumer<LoginCubit, LoginState>(
         listener: (context, state) {
           if (state is LoginLoading) {
-            setState(() {
-              _isDisabled = true;
-            });
+            setState(() => _isDisabled = true);
           } else if (state is LoginError) {
-            resetButtonState();
+            _resetButtonState();
             ToastService.showError(state.message);
           } else if (state is LoginSuccess) {
-            resetButtonState();
-            // Update AuthBloc session
+            _resetButtonState();
             context.read<AuthBloc>().add(AuthSessionUpdated(state.user));
-            // Navigation handled by App widget
           }
         },
         builder: (context, state) {
-          return Form(
-            key: _formKey,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
+          return Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Image.asset(
-                          "assets/images/ventura-logo.png",
-                          height: 100,
-                          color: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Back button
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _CircleBackButton(),
+                      ),
+                      const SizedBox(height: 32),
+                      // Logo + heading
+                      Center(
+                        child: Image.asset(
+                          'assets/images/ventura-logo.png',
+                          height: 56,
+                          color: theme.colorScheme.primary,
                         ),
-                        const Text(
-                          'Sign In',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Welcome Back',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(height: 10),
-                        AuthField(
-                          hintText: "Email",
-                          title: "Email",
-                          inputType: TextInputType.emailAddress,
-                          onSaved: (value) {
-                            setState(() {
-                              _email = value;
-                            });
-                          },
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Sign in to continue your journey',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface.withAlpha(153),
                         ),
-                        const SizedBox(height: 15),
-                        AuthField(
-                          hintText: "Password",
-                          title: "Password",
-                          obscureText: _obscurePassword,
-                          suffixIcon: Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: IconButton(
-                              icon: HugeIcon(
-                                icon: _obscurePassword
-                                    ? HugeIcons.strokeRoundedView
-                                    : HugeIcons.strokeRoundedViewOffSlash,
-                                color: Colors.grey[600],
+                      ),
+                      const SizedBox(height: 32),
+                      // Fields card
+                      _AuthCard(
+                        children: [
+                          _FieldSection(
+                            label: 'Email Address',
+                            child: TextFormField(
+                              keyboardType: TextInputType.emailAddress,
+                              style: theme.textTheme.bodyMedium,
+                              decoration: _fieldDecoration(
+                                context,
+                                hint: 'Enter your email',
+                                icon: Icons.email_outlined,
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
+                              validator: (v) =>
+                                  (v == null || v.isEmpty) ? 'Email is required' : null,
+                              onSaved: (v) => _email = v,
                             ),
                           ),
-                          onSaved: (value) {
-                            setState(() {
-                              _password = value;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => VerifyEmailForm(),
+                          _CardDivider(),
+                          _FieldSection(
+                            label: 'Password',
+                            child: TextFormField(
+                              obscureText: _obscurePassword,
+                              style: theme.textTheme.bodyMedium,
+                              decoration: _fieldDecoration(
+                                context,
+                                hint: 'Enter your password',
+                                icon: Icons.lock_outline_rounded,
+                                suffix: IconButton(
+                                  icon: HugeIcon(
+                                    icon: _obscurePassword
+                                        ? HugeIcons.strokeRoundedView
+                                        : HugeIcons.strokeRoundedViewOffSlash,
+                                    color: theme.colorScheme.onSurface.withAlpha(102),
+                                    size: 20,
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => _obscurePassword = !_obscurePassword),
+                                ),
                               ),
+                              validator: (v) =>
+                                  (v == null || v.isEmpty) ? 'Password is required' : null,
+                              onSaved: (v) => _password = v,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => VerifyEmailForm()),
                             );
                           },
-                          child: RichText(
-                            textAlign: TextAlign.right,
-                            text: TextSpan(
-                              text: "Forgot your password?",
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
+                          child: Text(
+                            'Forgot Password?',
+                            style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 30),
-                        SubmitFormButton(
-                          title: "Sign In",
-                          isLoading: _isLoading,
-                          onPressed: () => _handleSubmit(context),
-                          isDisabled: _isDisabled,
+                      ),
+                      const SizedBox(height: 8),
+                      // Primary button
+                      ElevatedButton(
+                        onPressed: _isDisabled ? null : () => _handleSubmit(context),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        const SizedBox(height: 30),
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context).pushNamed(routes.signUp);
-                          },
-                          child: RichText(
-                            textAlign: TextAlign.center,
-                            text: TextSpan(
-                              text: "Don't have an account? ",
-                              style: Theme.of(context).textTheme.titleMedium,
-                              children: [
-                                TextSpan(
-                                  text: "Sign Up",
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                      ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
                                 ),
-                              ],
+                              )
+                            : const Text(
+                                'Sign In',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 24),
+                      _OrDivider(),
+                      const SizedBox(height: 24),
+                      // Google
+                      SignInWithGoogle(title: 'Sign in with Google'),
+                      const SizedBox(height: 24),
+                      // Sign up link
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Don't have an account? ",
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface.withAlpha(153),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                      ],
-                    ),
-                    Center(child: const Text('or')),
-                    const SizedBox(height: 10),
-                    SignInWithGoogle(title: 'Continue with Google'),
-                  ],
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).pushNamed(routes.signUp),
+                            child: Text(
+                              'Sign Up',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -207,4 +240,142 @@ class _SignInFormState extends State<SignInForm> {
       ),
     );
   }
+}
+
+// ── Shared auth UI helpers ────────────────────────────────────────────────────
+
+class _CircleBackButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.maybePop(context),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          border: Border.all(
+            color: Theme.of(context).dividerColor,
+          ),
+        ),
+        child: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          size: 18,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthCard extends StatelessWidget {
+  final List<Widget> children;
+  const _AuthCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _FieldSection extends StatelessWidget {
+  final String label;
+  final Widget child;
+  const _FieldSection({required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurface.withAlpha(102),
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _CardDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Divider(height: 1, color: Theme.of(context).dividerColor);
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface.withAlpha(51);
+    return Row(
+      children: [
+        Expanded(child: Divider(color: color, height: 1)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'or',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withAlpha(102),
+              fontSize: 13,
+            ),
+          ),
+        ),
+        Expanded(child: Divider(color: color, height: 1)),
+      ],
+    );
+  }
+}
+
+InputDecoration _fieldDecoration(
+  BuildContext context, {
+  required String hint,
+  IconData? icon,
+  Widget? suffix,
+}) {
+  final theme = Theme.of(context);
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(
+      color: theme.colorScheme.onSurface.withAlpha(77),
+      fontSize: 14,
+    ),
+    prefixIcon: icon != null
+        ? Icon(icon, size: 18, color: theme.colorScheme.onSurface.withAlpha(102))
+        : null,
+    suffixIcon: suffix,
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
+    filled: false,
+    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+    errorStyle: TextStyle(
+      color: theme.colorScheme.error,
+      fontSize: 11,
+    ),
+  );
 }

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hugeicons/hugeicons.dart';
 import 'package:ventura/config/app_logger.dart';
 import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/features/auth/presentation/cubit/password_recovery_cubit.dart';
 import 'package:ventura/init_dependencies.dart';
-import 'package:ventura/features/auth/presentation/widgets/auth_field.dart';
-import 'package:ventura/features/auth/presentation/widgets/submit_form_button.dart';
 import 'package:ventura/features/auth/presentation/widgets/verify_code_form.dart';
 
 class VerifyEmailForm extends StatefulWidget {
@@ -19,25 +16,24 @@ class VerifyEmailForm extends StatefulWidget {
 class _VerifyEmailFormState extends State<VerifyEmailForm> {
   final logger = AppLogger('_VerifyEmailFormState');
   final _formKey = GlobalKey<FormState>();
-  String? _email = "";
+  String? _email = '';
   bool _isLoading = false;
   bool _isDisabled = false;
 
   @override
   void reassemble() {
     super.reassemble();
-    // Reset state on hot reload
-    resetButtonState();
+    _resetButtonState();
   }
 
-  void resetButtonState() {
+  void _resetButtonState() {
     setState(() {
       _isDisabled = false;
       _isLoading = false;
     });
   }
 
-  void _handleSubmit(BuildContext context) async {
+  void _handleSubmit(BuildContext context) {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
       setState(() {
@@ -50,32 +46,17 @@ class _VerifyEmailFormState extends State<VerifyEmailForm> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return BlocProvider(
-      create: (context) => serviceLocator<PasswordRecoveryCubit>(),
+      create: (_) => serviceLocator<PasswordRecoveryCubit>(),
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(8.0),
-            child: const SizedBox(height: 8.0),
-          ),
-          leading: IconButton(
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: Theme.of(context).colorScheme.onPrimary,
-              size: 30,
-            ),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
+        backgroundColor: theme.scaffoldBackgroundColor,
         body: SafeArea(
           child: BlocConsumer<PasswordRecoveryCubit, PasswordRecoveryState>(
             listener: (context, state) {
               if (state is PasswordRecoveryCodeSent) {
                 ToastService.showSuccess('Password reset code sent');
-                resetButtonState();
-
+                _resetButtonState();
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => BlocProvider.value(
@@ -90,55 +71,81 @@ class _VerifyEmailFormState extends State<VerifyEmailForm> {
               } else if (state is PasswordRecoveryError) {
                 logger.error(state.message);
                 ToastService.showError(state.message);
-                resetButtonState();
+                _resetButtonState();
               }
             },
             builder: (context, state) {
-              return SafeArea(
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: Form(
                   key: _formKey,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: 20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _CircleBackButton(),
+                      ),
+                      const SizedBox(height: 32),
+                      Text(
+                        'Recover Password',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "Enter your email address and we'll send you a verification code to reset your password.",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface.withAlpha(153),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      _AuthCard(
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Enter your email to verify your account',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                          _FieldSection(
+                            label: 'Email Address',
+                            child: TextFormField(
+                              keyboardType: TextInputType.emailAddress,
+                              style: theme.textTheme.bodyMedium,
+                              decoration: _fieldDecoration(
+                                context,
+                                hint: 'Enter your email',
                               ),
-                              const SizedBox(height: 10),
-                              AuthField(
-                                hintText: "Email",
-                                title: "Email",
-                                inputType: TextInputType.emailAddress,
-                                onSaved: (value) {
-                                  setState(() {
-                                    _email = value;
-                                  });
-                                },
-                              ),
-
-                              const SizedBox(height: 30),
-                              SubmitFormButton(
-                                title: "Verify Email",
-                                isLoading: _isLoading,
-                                onPressed: () => _handleSubmit(context),
-                                isDisabled: _isDisabled,
-                              ),
-                            ],
+                              validator: (v) =>
+                                  (v == null || v.isEmpty) ? 'Email is required' : null,
+                              onSaved: (v) => _email = v,
+                            ),
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                      ElevatedButton(
+                        onPressed: _isDisabled ? null : () => _handleSubmit(context),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Send Verification Code',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                ),
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -148,4 +155,112 @@ class _VerifyEmailFormState extends State<VerifyEmailForm> {
       ),
     );
   }
+}
+
+// ── Shared auth UI helpers ────────────────────────────────────────────────────
+
+class _CircleBackButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.maybePop(context),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          border: Border.all(
+            color: Theme.of(context).dividerColor,
+          ),
+        ),
+        child: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          size: 18,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthCard extends StatelessWidget {
+  final List<Widget> children;
+  const _AuthCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _FieldSection extends StatelessWidget {
+  final String label;
+  final Widget child;
+  const _FieldSection({required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurface.withAlpha(102),
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+InputDecoration _fieldDecoration(
+  BuildContext context, {
+  required String hint,
+  IconData? icon,
+  Widget? suffix,
+}) {
+  final theme = Theme.of(context);
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(
+      color: theme.colorScheme.onSurface.withAlpha(77),
+      fontSize: 14,
+    ),
+    prefixIcon: icon != null
+        ? Icon(icon, size: 18, color: theme.colorScheme.onSurface.withAlpha(102))
+        : null,
+    suffixIcon: suffix,
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
+    filled: false,
+    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+    errorStyle: TextStyle(
+      color: theme.colorScheme.error,
+      fontSize: 11,
+    ),
+  );
 }

@@ -11,7 +11,6 @@ import 'package:ventura/features/sales/presentation/bloc/customer_bloc.dart';
 import 'package:ventura/features/sales/presentation/bloc/invoice_bloc.dart';
 import 'package:ventura/features/sales/presentation/bloc/order_bloc.dart';
 import 'package:ventura/features/sales/presentation/widgets/date_picker_component.dart';
-import 'package:ventura/features/sales/presentation/widgets/text_input_component.dart';
 import 'package:ventura/init_dependencies.dart';
 
 class CreateInvoice extends StatefulWidget {
@@ -29,7 +28,6 @@ class CreateInvoice extends StatefulWidget {
 }
 
 class _CreateInvoiceState extends State<CreateInvoice> {
-  final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
   Customer? _selectedCustomer;
   final List<String> _selectedOrderIds = [];
@@ -51,13 +49,15 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     _loadBusinessId();
   }
 
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadBusinessId() async {
     final user = await UserService().getUser();
-    if (user != null) {
-      setState(() {
-        _businessId = user.businessId;
-      });
-    }
+    if (user != null) setState(() => _businessId = user.businessId);
   }
 
   void _toggleOrderSelection(String orderId) {
@@ -70,79 +70,88 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     });
   }
 
-  double _calculateTotalAmount(List<Order> orders) {
-    return orders.fold(0.0, (sum, order) => sum + order.totalAmount);
-  }
+  double _calculateTotal(List<Order> orders) =>
+      orders.fold(0.0, (sum, o) => sum + o.totalAmount);
 
   Future<void> _selectDueDate(BuildContext context) async {
-    final DateTime? picked =
-        await DatePickerComponent.showDatePickerBottomSheet(
-          context: context,
-          initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 30)),
-          firstDay: DateTime.now(),
-          lastDay: DateTime.now().add(const Duration(days: 365)),
-          title: 'Select due date',
-          description: 'Set when this invoice should be paid.',
-        );
+    final picked = await DatePickerComponent.showDatePickerBottomSheet(
+      context: context,
+      initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 30)),
+      firstDay: DateTime.now(),
+      lastDay: DateTime.now().add(const Duration(days: 365)),
+      title: 'Select due date',
+      description: 'Set when this invoice should be paid.',
+    );
     if (picked != null && picked != _dueDate) {
-      setState(() {
-        _dueDate = picked;
-      });
+      setState(() => _dueDate = picked);
     }
   }
 
-  void _submitForm(BuildContext context) {
-    if (_formKey.currentState!.validate()) {
-      if (_selectedCustomer == null) {
-        ToastService.showError('Please select a customer');
-        return;
-      }
-
-      if (_selectedOrderIds.isEmpty) {
-        ToastService.showError('Please select at least one order');
-        return;
-      }
-
-      context.read<InvoiceBloc>().add(
-        InvoiceCreateEvent(
+  Future<void> _showCustomerPicker(
+    BuildContext context,
+    List<Customer> customers,
+  ) async {
+    final orderBloc = context.read<OrderBloc>();
+    final selected = await showModalBottomSheet<Customer>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) =>
+          _CustomerPickerSheet(customers: customers, selected: _selectedCustomer),
+    );
+    if (selected != null && selected.id != _selectedCustomer?.id) {
+      setState(() {
+        _selectedCustomer = selected;
+        _selectedOrderIds.clear();
+      });
+      if (!mounted) return;
+      orderBloc.add(
+        OrderGetCustomerOrdersEvent(
+          customerId: selected.id,
           businessId: _businessId,
-          customerId: _selectedCustomer!.id,
-          orderIds: _selectedOrderIds,
-          dueDate: _dueDate,
-          invoiceType: _invoiceType.toJson(),
-          notes: _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
         ),
       );
     }
   }
 
-  @override
-  void dispose() {
-    _notesController.dispose();
-    super.dispose();
+  void _submitForm(BuildContext context) {
+    if (_selectedCustomer == null) {
+      ToastService.showError('Please select a customer');
+      return;
+    }
+    if (_selectedOrderIds.isEmpty) {
+      ToastService.showError('Please select at least one order');
+      return;
+    }
+    context.read<InvoiceBloc>().add(
+      InvoiceCreateEvent(
+        businessId: _businessId,
+        customerId: _selectedCustomer!.id,
+        orderIds: _selectedOrderIds,
+        dueDate: _dueDate,
+        invoiceType: _invoiceType.toJson(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<InvoiceBloc>(
-          create: (context) => serviceLocator<InvoiceBloc>(),
-        ),
+        BlocProvider<InvoiceBloc>(create: (_) => serviceLocator<InvoiceBloc>()),
         BlocProvider<CustomerBloc>(
-          create: (context) => serviceLocator<CustomerBloc>(),
+          create: (_) => serviceLocator<CustomerBloc>(),
         ),
-        BlocProvider<OrderBloc>(
-          create: (context) => serviceLocator<OrderBloc>(),
-        ),
+        BlocProvider<OrderBloc>(create: (_) => serviceLocator<OrderBloc>()),
       ],
       child: Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: VenturaAppBar(
-          title: 'Create Invoice',
-        ),
+        appBar: VenturaAppBar(title: 'Create Invoice'),
         body: BlocConsumer<InvoiceBloc, InvoiceState>(
           listener: (context, state) {
             if (state is InvoiceCreateSuccessState) {
@@ -154,301 +163,19 @@ class _CreateInvoiceState extends State<CreateInvoice> {
           },
           builder: (context, invoiceState) {
             final isLoading = invoiceState is InvoiceLoadingState;
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Invoice Type Selector
-                    Text(
-                      'Invoice Type',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 12),
-                    SegmentedButton<InvoiceType>(
-                      segments: const [
-                        ButtonSegment(
-                          value: InvoiceType.standard,
-                          label: Text('Standard'),
-                        ),
-                        ButtonSegment(
-                          value: InvoiceType.receipt,
-                          label: Text('Receipt'),
-                        ),
-                        ButtonSegment(
-                          value: InvoiceType.proforma,
-                          label: Text('Proforma'),
-                        ),
-                      ],
-                      selected: {_invoiceType},
-                      onSelectionChanged: isLoading
-                          ? null
-                          : (Set<InvoiceType> value) {
-                              setState(() => _invoiceType = value.first);
-                            },
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Customer Section
-                    if (_isPreselected)
-                      _buildPreselectedCustomerCard(context)
-                    else
-                      BlocBuilder<CustomerBloc, CustomerState>(
-                        builder: (context, customerState) {
-                          if (customerState is CustomerListLoadedState) {
-                            return DropdownButtonFormField<Customer>(
-                              initialValue: _selectedCustomer,
-                              decoration: InputDecoration(
-                                labelText: 'Customer',
-                                hintText: 'Select customer',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              items: customerState.customers.map((customer) {
-                                return DropdownMenuItem<Customer>(
-                                  value: customer,
-                                  child: Text(customer.name),
-                                );
-                              }).toList(),
-                              onChanged: isLoading
-                                  ? null
-                                  : (Customer? value) {
-                                      setState(() {
-                                        _selectedCustomer = value;
-                                        _selectedOrderIds.clear();
-                                      });
-                                      if (value != null) {
-                                        context.read<OrderBloc>().add(
-                                          OrderGetCustomerOrdersEvent(
-                                            customerId: value.id,
-                                            businessId: _businessId,
-                                          ),
-                                        );
-                                      }
-                                    },
-                              validator: (value) {
-                                if (value == null) {
-                                  return 'Please select a customer';
-                                }
-                                return null;
-                              },
-                            );
-                          } else if (customerState is CustomerLoadingState) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          } else {
-                            context.read<CustomerBloc>().add(
-                              CustomerGetEvent(businessId: _businessId),
-                            );
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                        },
-                      ),
-
-                    const SizedBox(height: 24),
-
-                    // Orders Section
-                    if (_isPreselected)
-                      _buildPreselectedOrdersSummary(context)
-                    else if (_selectedCustomer != null) ...[
-                      Text(
-                        'Select Orders to Include',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 16),
-
-                      BlocBuilder<OrderBloc, OrderState>(
-                        builder: (context, orderState) {
-                          if (orderState is OrderListLoadedState) {
-                            final availableOrders = orderState.orders
-                                .where(
-                                  (order) =>
-                                      order.invoiceId == null &&
-                                      order.status.name != 'cancelled',
-                                )
-                                .toList();
-
-                            if (availableOrders.isEmpty) {
-                              return Container(
-                                padding: const EdgeInsets.all(32),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                child: Column(
-                                  children: [
-                                    HugeIcon(
-                                      icon:
-                                          HugeIcons.strokeRoundedShoppingCart01,
-                                      color: Colors.grey,
-                                      size: 48,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      'No available orders for this customer',
-                                      style: TextStyle(
-                                        color: Colors.grey.shade600,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
-
-                            return Container(
-                              decoration: BoxDecoration(
-                                border: Border.all(color: Colors.grey.shade300),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: availableOrders.length,
-                                itemBuilder: (context, index) {
-                                  final order = availableOrders[index];
-                                  final isSelected = _selectedOrderIds.contains(
-                                    order.id,
-                                  );
-
-                                  return CheckboxListTile(
-                                    title: Text('Order #${order.orderNumber}'),
-                                    subtitle: Text(
-                                      'Total: ₵${order.totalAmount.toStringAsFixed(2)} • Status: ${order.status.name}',
-                                    ),
-                                    value: isSelected,
-                                    onChanged: isLoading
-                                        ? null
-                                        : (bool? value) {
-                                            _toggleOrderSelection(order.id);
-                                          },
-                                    activeColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  );
-                                },
-                              ),
-                            );
-                          } else if (orderState is OrderLoadingState) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          } else {
-                            return Container(
-                              padding: const EdgeInsets.all(32),
-                              child: Column(
-                                children: [
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedShoppingCart01,
-                                    color: Colors.grey,
-                                    size: 48,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'Select a customer to view available orders',
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                        },
-                      ),
-
-                      if (_selectedOrderIds.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        BlocBuilder<OrderBloc, OrderState>(
-                          builder: (context, orderState) {
-                            if (orderState is OrderListLoadedState) {
-                              final selectedOrders = orderState.orders
-                                  .where(
-                                    (order) =>
-                                        _selectedOrderIds.contains(order.id),
-                                  )
-                                  .toList();
-
-                              return _buildOrdersSummaryCard(
-                                context,
-                                selectedOrders,
-                              );
-                            }
-                            return const SizedBox.shrink();
-                          },
-                        ),
-                      ],
-                    ],
-
-                    const SizedBox(height: 24),
-
-                    // Due Date
-                    DatePickerComponent(
-                      title: 'Due Date',
-                      hintText: 'Select due date',
-                      selectedDate: _dueDate,
-                      onTap: isLoading ? null : () => _selectDueDate(context),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Notes
-                    TextInputComponent(
-                      title: 'Notes (Optional)',
-                      hintText: 'Additional notes...',
-                      controller: _notesController,
-                      onSaved: (_) {},
-                      maxLines: 3,
-                      enabled: !isLoading,
-                      textInputAction: TextInputAction.done,
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    ElevatedButton(
-                      onPressed: isLoading ? null : () => _submitForm(context),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : Text(
-                              'Create ${_invoiceType.displayName}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              children: [
+                _buildTypeCard(context, isLoading),
+                const SizedBox(height: 12),
+                _buildCustomerCard(context, isLoading),
+                const SizedBox(height: 12),
+                _buildOrdersCard(context, isLoading),
+                const SizedBox(height: 12),
+                _buildDetailsCard(context, isLoading),
+                const SizedBox(height: 24),
+                _buildCreateButton(context, isLoading),
+              ],
             );
           },
         ),
@@ -456,47 +183,330 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     );
   }
 
-  Widget _buildPreselectedCustomerCard(BuildContext context) {
-    final customer = widget.preselectedCustomer!;
+  // ── Invoice Type ────────────────────────────────────────────────────────────
+
+  Widget _buildTypeCard(BuildContext context, bool isLoading) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-            child: Text(
-              customer.name.isNotEmpty ? customer.name[0].toUpperCase() : '?',
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
+    const types = InvoiceType.values;
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Type',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withAlpha(153),
+                letterSpacing: 0.8,
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  customer.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (customer.email != null)
-                  Text(
-                    customer.email!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 12),
+            Row(
+              children: types.map((type) {
+                final selected = _invoiceType == type;
+                final isLast = type == types.last;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: isLast ? 0 : 8),
+                    child: GestureDetector(
+                      onTap: isLoading
+                          ? null
+                          : () => setState(() => _invoiceType = type),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: selected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outline.withAlpha(102),
+                          ),
+                        ),
+                        child: Text(
+                          type.displayName,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.onSurface.withAlpha(179),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-              ],
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Customer ────────────────────────────────────────────────────────────────
+
+  Widget _buildCustomerCard(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Customer',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withAlpha(153),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_isPreselected)
+              _buildCustomerTile(context, widget.preselectedCustomer!, locked: true)
+            else
+              BlocBuilder<CustomerBloc, CustomerState>(
+                builder: (context, state) {
+                  if (state is CustomerListLoadedState) {
+                    return _buildCustomerSelector(
+                      context,
+                      state.customers,
+                      isLoading,
+                    );
+                  }
+                  if (state is! CustomerLoadingState) {
+                    context.read<CustomerBloc>().add(
+                      CustomerGetEvent(businessId: _businessId),
+                    );
+                  }
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerSelector(
+    BuildContext context,
+    List<Customer> customers,
+    bool isLoading,
+  ) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: isLoading ? null : () => _showCustomerPicker(context, customers),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: _selectedCustomer != null
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _selectedCustomer != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _selectedCustomer!.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (_selectedCustomer!.email != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _selectedCustomer!.email!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withAlpha(153),
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Text(
+                      'Select a customer',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: theme.colorScheme.onSurface.withAlpha(153),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerTile(
+    BuildContext context,
+    Customer customer, {
+    bool locked = false,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: theme.colorScheme.primary.withAlpha(26),
+          child: Text(
+            customer.name.isNotEmpty ? customer.name[0].toUpperCase() : '?',
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                customer.name,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (customer.email != null)
+                Text(
+                  customer.email!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (locked)
+          Icon(
+            Icons.lock_outline,
+            size: 16,
+            color: theme.colorScheme.onSurface.withAlpha(102),
+          ),
+      ],
+    );
+  }
+
+  // ── Orders ──────────────────────────────────────────────────────────────────
+
+  Widget _buildOrdersCard(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Orders',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withAlpha(153),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_isPreselected)
+              _buildOrdersSummary(context, widget.preselectedOrders!)
+            else if (_selectedCustomer == null)
+              _buildOrdersPlaceholder(context, 'Select a customer first')
+            else
+              BlocBuilder<OrderBloc, OrderState>(
+                builder: (context, state) {
+                  if (state is OrderLoadingState) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
+                  if (state is OrderListLoadedState) {
+                    final available = state.orders
+                        .where(
+                          (o) =>
+                              o.invoiceId == null &&
+                              o.status.name != 'cancelled',
+                        )
+                        .toList();
+                    if (available.isEmpty) {
+                      return _buildOrdersPlaceholder(
+                        context,
+                        'No uninvoiced orders for this customer',
+                      );
+                    }
+                    return _buildOrderCheckList(
+                      context,
+                      available,
+                      isLoading,
+                    );
+                  }
+                  return _buildOrdersPlaceholder(
+                    context,
+                    'Select a customer first',
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrdersPlaceholder(BuildContext context, String message) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          HugeIcon(
+            icon: HugeIcons.strokeRoundedShoppingCart01,
+            color: theme.colorScheme.onSurface.withAlpha(77),
+            size: 32,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withAlpha(102),
             ),
           ),
         ],
@@ -504,45 +514,456 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     );
   }
 
-  Widget _buildPreselectedOrdersSummary(BuildContext context) {
-    final orders = widget.preselectedOrders!;
-    final total = _calculateTotalAmount(orders);
-    return _buildOrdersSummaryCard(context, orders, total: total);
+  Widget _buildOrderCheckList(
+    BuildContext context,
+    List<Order> orders,
+    bool isLoading,
+  ) {
+    final theme = Theme.of(context);
+    return Column(
+      children: List.generate(orders.length, (index) {
+        final order = orders[index];
+        final isSelected = _selectedOrderIds.contains(order.id);
+        final isLast = index == orders.length - 1;
+        return Column(
+          children: [
+            InkWell(
+              onTap: isLoading ? null : () => _toggleOrderSelection(order.id),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? theme.colorScheme.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outline,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: isSelected
+                          ? Icon(
+                              Icons.check,
+                              size: 14,
+                              color: theme.colorScheme.onPrimary,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Order #${order.orderNumber}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'GHS ${order.totalAmount.toStringAsFixed(2)}  ·  ${order.status.name}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withAlpha(153),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!isLast)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 2),
+                child: Divider(height: 1),
+              ),
+          ],
+        );
+      }),
+    );
   }
 
-  Widget _buildOrdersSummaryCard(
-    BuildContext context,
-    List<Order> orders, {
-    double? total,
-  }) {
+  Widget _buildOrdersSummary(BuildContext context, List<Order> orders) {
     final theme = Theme.of(context);
-    final displayTotal = total ?? _calculateTotalAmount(orders);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+    final total = _calculateTotal(orders);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...orders.map((o) {
+          final isLast = o == orders.last;
+          return Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Order #${o.orderNumber}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    'GHS ${o.totalAmount.toStringAsFixed(2)}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+              if (!isLast)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1),
+                )
+              else
+                const SizedBox(height: 12),
+            ],
+          );
+        }),
+        const Divider(height: 1),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Total',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              'GHS ${total.toStringAsFixed(2)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── Details (Due Date + Notes) ───────────────────────────────────────────────
+
+  Widget _buildDetailsCard(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Details',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withAlpha(153),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Due Date
+            GestureDetector(
+              onTap: isLoading ? null : () => _selectDueDate(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: _dueDate != null
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outline,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 18,
+                      color: _dueDate != null
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurface.withAlpha(153),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _dueDate != null
+                            ? '${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}'
+                            : 'Due date (optional)',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _dueDate != null
+                              ? null
+                              : theme.colorScheme.onSurface.withAlpha(102),
+                        ),
+                      ),
+                    ),
+                    if (_dueDate != null)
+                      GestureDetector(
+                        onTap: () => setState(() => _dueDate = null),
+                        child: Icon(
+                          Icons.close,
+                          size: 16,
+                          color: theme.colorScheme.onSurface.withAlpha(153),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Notes
+            TextField(
+              controller: _notesController,
+              enabled: !isLoading,
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'Notes (optional)',
+                hintStyle: TextStyle(
+                  color: theme.colorScheme.onSurface.withAlpha(102),
+                  fontSize: 14,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+
+  // ── Create Button ────────────────────────────────────────────────────────────
+
+  Widget _buildCreateButton(BuildContext context, bool isLoading) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : () => _submitForm(context),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: isLoading
+            ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : Text(
+                'Create ${_invoiceType.displayName}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+// ── Customer Picker Sheet ─────────────────────────────────────────────────────
+
+class _CustomerPickerSheet extends StatefulWidget {
+  final List<Customer> customers;
+  final Customer? selected;
+
+  const _CustomerPickerSheet({required this.customers, this.selected});
+
+  @override
+  State<_CustomerPickerSheet> createState() => _CustomerPickerSheetState();
+}
+
+class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
+  late List<Customer> _filtered;
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _filtered = widget.customers;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String query) {
+    setState(() {
+      _filtered = query.isEmpty
+          ? widget.customers
+          : widget.customers
+              .where(
+                (c) =>
+                    c.name.toLowerCase().contains(query.toLowerCase()) ||
+                    (c.email?.toLowerCase().contains(query.toLowerCase()) ??
+                        false),
+              )
+              .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (_, scrollController) => Column(
         children: [
-          Text(
-            'Invoice Summary',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
+          const SizedBox(height: 12),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withAlpha(51),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Select Customer',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Icon(
+                    Icons.close,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearch,
+              decoration: InputDecoration(
+                hintText: 'Search by name or email',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                isDense: true,
+              ),
             ),
           ),
           const SizedBox(height: 8),
-          ...orders.map(
-            (o) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text('• Order #${o.orderNumber}'),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Total: ₵${displayTotal.toStringAsFixed(2)}',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          Expanded(
+            child: _filtered.isEmpty
+                ? Center(
+                    child: Text(
+                      'No customers found',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    itemCount: _filtered.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final c = _filtered[index];
+                      final isSelected = c.id == widget.selected?.id;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        leading: CircleAvatar(
+                          radius: 18,
+                          backgroundColor:
+                              theme.colorScheme.primary.withAlpha(26),
+                          child: Text(
+                            c.name.isNotEmpty
+                                ? c.name[0].toUpperCase()
+                                : '?',
+                            style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        title: Text(
+                          c.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: c.email != null
+                            ? Text(
+                                c.email!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withAlpha(153),
+                                ),
+                              )
+                            : null,
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              )
+                            : null,
+                        onTap: () => Navigator.pop(context, c),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

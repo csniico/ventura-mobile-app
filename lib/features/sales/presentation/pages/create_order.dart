@@ -67,12 +67,10 @@ class _CreateOrderState extends State<CreateOrder> {
         ToastService.showError('Please select a customer');
         return;
       }
-
       if (_orderItems.isEmpty) {
         ToastService.showError('Please add at least one item');
         return;
       }
-
       context.read<OrderBloc>().add(
         OrderCreateEvent(
           businessId: _businessId,
@@ -95,9 +93,9 @@ class _CreateOrderState extends State<CreateOrder> {
             children: [
               Text(
                 'Create an Invoice?',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
@@ -142,25 +140,43 @@ class _CreateOrderState extends State<CreateOrder> {
     );
   }
 
+  Future<void> _showCustomerPicker(
+    BuildContext context,
+    List<Customer> customers,
+  ) async {
+    final selected = await showModalBottomSheet<Customer>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _CustomerPickerSheet(
+        customers: customers,
+        selected: _selectedCustomer,
+      ),
+    );
+    if (selected != null) {
+      setState(() => _selectedCustomer = selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<OrderBloc>(
-          create: (context) => serviceLocator<OrderBloc>(),
+          create: (_) => serviceLocator<OrderBloc>(),
         ),
         BlocProvider<CustomerBloc>(
-          create: (context) => serviceLocator<CustomerBloc>(),
+          create: (_) => serviceLocator<CustomerBloc>(),
         ),
         BlocProvider<ProductBloc>(
-          create: (context) => serviceLocator<ProductBloc>(),
+          create: (_) => serviceLocator<ProductBloc>(),
         ),
       ],
       child: Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: VenturaAppBar(
-          title: 'Create Order',
-        ),
+        appBar: VenturaAppBar(title: 'Create Order'),
         body: BlocConsumer<OrderBloc, OrderState>(
           listener: (context, state) {
             if (state is OrderCreateSuccessState) {
@@ -172,192 +188,342 @@ class _CreateOrderState extends State<CreateOrder> {
           },
           builder: (context, orderState) {
             final isLoading = orderState is OrderLoadingState;
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Customer Selection
-                    BlocBuilder<CustomerBloc, CustomerState>(
-                      builder: (context, customerState) {
-                        if (customerState is CustomerListLoadedState) {
-                          return DropdownButtonFormField<Customer>(
-                            initialValue: _selectedCustomer,
-                            decoration: InputDecoration(
-                              labelText: 'Select Customer *',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            items: customerState.customers.map((customer) {
-                              return DropdownMenuItem<Customer>(
-                                value: customer,
-                                child: Text(customer.name),
-                              );
-                            }).toList(),
-                            onChanged: isLoading
-                                ? null
-                                : (Customer? value) {
-                                    setState(() {
-                                      _selectedCustomer = value;
-                                    });
-                                  },
-                            validator: (value) {
-                              if (value == null) {
-                                return 'Please select a customer';
-                              }
-                              return null;
-                            },
-                          );
-                        } else if (customerState is CustomerLoadingState) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        } else {
-                          // Load customers if not loaded
-                          context.read<CustomerBloc>().add(
-                            CustomerGetEvent(businessId: _businessId),
-                          );
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Order Items Section
-                    Text(
-                      'Order Items',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Add Item Button
-                    ElevatedButton.icon(
-                      onPressed: isLoading
-                          ? null
-                          : () => _showAddItemDialog(context),
-                      icon: HugeIcon(
-                        icon: HugeIcons.strokeRoundedAdd01,
-                        color: Colors.white,
-                      ),
-                      label: const Text('Add Item'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Items List
-                    if (_orderItems.isNotEmpty) ...[
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _orderItems.length,
-                          itemBuilder: (context, index) {
-                            final item = _orderItems[index];
-                            final itemTotal =
-                                (item['price'] as double) *
-                                (item['quantity'] as int);
-                            return ListTile(
-                              title: Text(item['name']),
-                              subtitle: Text(
-                                'Qty: ${item['quantity']} × ₵${item['price'].toStringAsFixed(2)}',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '₵${itemTotal.toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: HugeIcon(
-                                      icon: HugeIcons.strokeRoundedDelete01,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: isLoading
-                                        ? null
-                                        : () => _removeOrderItem(index),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ] else ...[
-                      Container(
-                        padding: const EdgeInsets.all(32),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: Column(
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedShoppingCart01,
-                              color: Colors.grey,
-                              size: 48,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No items added yet',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 32),
-
-                    // Create Order Button
-                    ElevatedButton(
-                      onPressed: isLoading ? null : () => _submitForm(context),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : const Text(
-                              'Create Order',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
+            return Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  _buildCustomerCard(context, isLoading),
+                  const SizedBox(height: 12),
+                  _buildOrderItemsCard(context, isLoading),
+                  const SizedBox(height: 24),
+                  _buildCreateButton(context, isLoading),
+                ],
               ),
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerCard(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Customer',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withAlpha(153),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            BlocBuilder<CustomerBloc, CustomerState>(
+              builder: (context, customerState) {
+                if (customerState is CustomerListLoadedState) {
+                  return _buildCustomerSelector(
+                    context,
+                    customerState.customers,
+                    isLoading,
+                  );
+                }
+                if (customerState is! CustomerLoadingState) {
+                  context.read<CustomerBloc>().add(
+                    CustomerGetEvent(businessId: _businessId),
+                  );
+                }
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerSelector(
+    BuildContext context,
+    List<Customer> customers,
+    bool isLoading,
+  ) {
+    final theme = Theme.of(context);
+    final hasSelection = _selectedCustomer != null;
+
+    return GestureDetector(
+      onTap: isLoading ? null : () => _showCustomerPicker(context, customers),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: hasSelection
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: hasSelection
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _selectedCustomer!.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (_selectedCustomer!.email != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _selectedCustomer!.email!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withAlpha(153),
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Text(
+                      'Select a customer',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: theme.colorScheme.onSurface.withAlpha(153),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrderItemsCard(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Order Items',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                if (_orderItems.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: isLoading
+                        ? null
+                        : () => _showAddItemDialog(context),
+                    icon: Icon(
+                      Icons.add,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+                    label: Text(
+                      'Add',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_orderItems.isEmpty)
+              _buildEmptyState(context, isLoading)
+            else
+              _buildItemsList(context, isLoading),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 28),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            children: [
+              HugeIcon(
+                icon: HugeIcons.strokeRoundedShoppingCart01,
+                color: theme.colorScheme.onSurface.withAlpha(77),
+                size: 36,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'No items added yet',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withAlpha(102),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: isLoading ? null : () => _showAddItemDialog(context),
+          icon: Icon(Icons.add, size: 16, color: theme.colorScheme.primary),
+          label: Text(
+            'Add Item',
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            side: BorderSide(color: theme.colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildItemsList(BuildContext context, bool isLoading) {
+    final theme = Theme.of(context);
+    return Column(
+      children: List.generate(_orderItems.length, (index) {
+        final item = _orderItems[index];
+        final total = (item['price'] as double) * (item['quantity'] as int);
+        final isLast = index == _orderItems.length - 1;
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item['name'],
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Qty ${item['quantity']}  ×  GHS ${(item['price'] as double).toStringAsFixed(2)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withAlpha(153),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'GHS ${total.toStringAsFixed(2)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                GestureDetector(
+                  onTap: isLoading ? null : () => _removeOrderItem(index),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: HugeIcon(
+                      icon: HugeIcons.strokeRoundedDelete01,
+                      color: Colors.red,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (!isLast)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1),
+              )
+            else
+              const SizedBox(height: 4),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _buildCreateButton(BuildContext context, bool isLoading) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : () => _submitForm(context),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: isLoading
+            ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Text(
+                'Create Order',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
       ),
     );
   }
@@ -387,6 +553,170 @@ class _CreateOrderState extends State<CreateOrder> {
   }
 }
 
+// ── Customer Picker Sheet ─────────────────────────────────────────────────────
+
+class _CustomerPickerSheet extends StatefulWidget {
+  final List<Customer> customers;
+  final Customer? selected;
+
+  const _CustomerPickerSheet({required this.customers, this.selected});
+
+  @override
+  State<_CustomerPickerSheet> createState() => _CustomerPickerSheetState();
+}
+
+class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
+  late List<Customer> _filtered;
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _filtered = widget.customers;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String query) {
+    setState(() {
+      _filtered = query.isEmpty
+          ? widget.customers
+          : widget.customers
+              .where(
+                (c) =>
+                    c.name.toLowerCase().contains(query.toLowerCase()) ||
+                    (c.email?.toLowerCase().contains(query.toLowerCase()) ??
+                        false),
+              )
+              .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (_, scrollController) => Column(
+        children: [
+          const SizedBox(height: 12),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withAlpha(51),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Select Customer',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Icon(
+                    Icons.close,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearch,
+              decoration: InputDecoration(
+                hintText: 'Search by name or email',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: _filtered.isEmpty
+                ? Center(
+                    child: Text(
+                      'No customers found',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    itemCount: _filtered.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final customer = _filtered[index];
+                      final isSelected = customer.id == widget.selected?.id;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        title: Text(
+                          customer.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: customer.email != null
+                            ? Text(
+                                customer.email!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withAlpha(153),
+                                ),
+                              )
+                            : null,
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              )
+                            : null,
+                        onTap: () => Navigator.pop(context, customer),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Add Item Bottom Sheet ─────────────────────────────────────────────────────
+
 class AddItemBottomSheet extends StatefulWidget {
   final String businessId;
   final Function(Product, int) onItemAdded;
@@ -414,8 +744,9 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       child: Form(
         key: _formKey,
         child: Column(
@@ -427,61 +758,38 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
               children: [
                 Text(
                   'Add Item',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Icon(
+                    Icons.close,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             BlocBuilder<ProductBloc, ProductState>(
               builder: (context, productState) {
                 if (productState is ProductSearchResultState) {
-                  final products = productState.products;
-                  return DropdownButtonFormField<Product>(
-                    initialValue: _selectedProduct,
-                    decoration: InputDecoration(
-                      labelText: 'Select Product',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: products.map((product) {
-                      return DropdownMenuItem<Product>(
-                        value: product,
-                        child: Text(
-                          '${product.name} - ₵${product.price.toStringAsFixed(2)}',
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (Product? value) {
-                      setState(() {
-                        _selectedProduct = value;
-                      });
-                    },
-                    validator: (value) {
-                      if (value == null) {
-                        return 'Please select a product';
-                      }
-                      return null;
-                    },
+                  return _ProductSelector(
+                    products: productState.products,
+                    selected: _selectedProduct,
+                    onSelected: (p) => setState(() => _selectedProduct = p),
                   );
-                } else if (productState is ProductLoadingState) {
-                  return const Center(child: CircularProgressIndicator());
-                } else {
-                  // Load products if not loaded
+                }
+                if (productState is! ProductLoadingState) {
                   context.read<ProductBloc>().add(
                     ProductSearchEvent(
                       businessId: widget.businessId,
                       searchQuery: '',
                     ),
                   );
-                  return const Center(child: CircularProgressIndicator());
                 }
+                return const Center(child: CircularProgressIndicator());
               },
             ),
             const SizedBox(height: 16),
@@ -492,35 +800,277 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
               onSaved: (_) {},
               keyboardType: TextInputType.number,
               validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter quantity';
-                }
-                final quantity = int.tryParse(value);
-                if (quantity == null || quantity <= 0) {
-                  return 'Quantity must be greater than 0';
-                }
+                if (value == null || value.isEmpty) return 'Enter quantity';
+                final q = int.tryParse(value);
+                if (q == null || q <= 0) return 'Must be greater than 0';
                 return null;
               },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
                 if (_formKey.currentState!.validate() &&
                     _selectedProduct != null) {
-                  final quantity = int.parse(_quantityController.text);
-                  widget.onItemAdded(_selectedProduct!, quantity);
+                  widget.onItemAdded(
+                    _selectedProduct!,
+                    int.parse(_quantityController.text),
+                  );
                   Navigator.pop(context);
                 }
               },
-
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
               child: const Text(
-                'Add Item',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                'Add to Order',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-            const SizedBox(height: 8),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Product Selector (custom, consistent across platforms) ────────────────────
+
+class _ProductSelector extends StatelessWidget {
+  final List<Product> products;
+  final Product? selected;
+  final ValueChanged<Product> onSelected;
+
+  const _ProductSelector({
+    required this.products,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  Future<void> _showPicker(BuildContext context) async {
+    final result = await showModalBottomSheet<Product>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _ProductPickerSheet(
+        products: products,
+        selected: selected,
+      ),
+    );
+    if (result != null) onSelected(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasSelection = selected != null;
+    return GestureDetector(
+      onTap: () => _showPicker(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: hasSelection
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: hasSelection
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selected!.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'GHS ${selected!.price.toStringAsFixed(2)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      'Select a product',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: theme.colorScheme.onSurface.withAlpha(153),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductPickerSheet extends StatefulWidget {
+  final List<Product> products;
+  final Product? selected;
+
+  const _ProductPickerSheet({required this.products, this.selected});
+
+  @override
+  State<_ProductPickerSheet> createState() => _ProductPickerSheetState();
+}
+
+class _ProductPickerSheetState extends State<_ProductPickerSheet> {
+  late List<Product> _filtered;
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _filtered = widget.products;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String query) {
+    setState(() {
+      _filtered = query.isEmpty
+          ? widget.products
+          : widget.products
+              .where(
+                (p) => p.name.toLowerCase().contains(query.toLowerCase()),
+              )
+              .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (_, scrollController) => Column(
+        children: [
+          const SizedBox(height: 12),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withAlpha(51),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Select Product',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Icon(
+                    Icons.close,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearch,
+              decoration: InputDecoration(
+                hintText: 'Search products',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: _filtered.isEmpty
+                ? Center(
+                    child: Text(
+                      'No products found',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withAlpha(102),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    itemCount: _filtered.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final product = _filtered[index];
+                      final isSelected = product.id == widget.selected?.id;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        title: Text(
+                          product.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'GHS ${product.price.toStringAsFixed(2)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              )
+                            : null,
+                        onTap: () => Navigator.pop(context, product),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

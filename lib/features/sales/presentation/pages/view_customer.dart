@@ -94,7 +94,7 @@ class _ViewCustomerState extends State<ViewCustomer> {
           value: _orderBloc,
           child: Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
-          floatingActionButton: FloatingActionButton.extended(
+          floatingActionButton: FloatingActionButton(
             onPressed: () async {
               final result = await Navigator.of(context).push<bool>(
                 MaterialPageRoute(
@@ -102,21 +102,16 @@ class _ViewCustomerState extends State<ViewCustomer> {
                       CreateCustomerOrder(customer: widget.customer),
                 ),
               );
-              // If order was created successfully, refresh the orders list and set the flag
               if (result == true && mounted) {
                 _orderCreated = true;
                 _refreshOrders();
               }
             },
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedAdd01,
-              color: Theme.of(context).colorScheme.onSurface,
-              size: 20,
-            ),
-            label: Text(
-              'Create Order',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface,)
+            tooltip: 'Create Order',
+            child: const HugeIcon(
+              icon: HugeIcons.strokeRoundedShoppingCartAdd02,
+              color: Colors.white,
+              size: 22,
             ),
           ),
           body: SafeArea(

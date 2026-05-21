@@ -1,12 +1,11 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class ServerRoutes {
   ServerRoutes._internal();
 
   static final ServerRoutes instance = ServerRoutes._internal();
 
-  late final String? serverUrl =
-      const String.fromEnvironment('SERVER_URL').isEmpty
-      ? null
-      : const String.fromEnvironment('SERVER_URL');
+  late final String? serverUrl = dotenv.maybeGet('SERVER_URL');
   final String signInWithEmailPassword = '/auth/signin';
   final String signInWithGoogle = '/auth/google/login/mobile';
   final String signUp = '/auth/signup';
