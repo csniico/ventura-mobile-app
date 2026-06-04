@@ -23,11 +23,11 @@ class AuthInterceptor extends Interceptor {
 
       debugPrint('🔒 AuthInterceptor: 401 error on ${requestOptions.path}');
 
-      // Don't refresh token for auth endpoints themselves
-      if (requestOptions.path.contains('/auth/signin') ||
-          requestOptions.path.contains('/auth/signup') ||
-          requestOptions.path.contains('/auth/refresh-token') ||
-          requestOptions.path.contains('/auth/google')) {
+      // Never refresh the token for auth endpoints themselves. A 401 from any
+      // /auth route (sign-in, refresh-token, verify-code, confirm-email,
+      // reset-password, etc.) is part of the auth exchange itself, not an
+      // expired session — let it propagate so the real error is surfaced.
+      if (requestOptions.path.contains('/auth')) {
         debugPrint('🔒 AuthInterceptor: Skipping auth endpoint');
         return handler.next(err);
       }
