@@ -6,6 +6,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:ventura/core/domain/entities/user_entity.dart';
 import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/core/services/user_service.dart';
+import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ventura/features/appointment/domain/entities/appointment_entity.dart';
 import 'package:ventura/features/appointment/presentation/bloc/appointment_bloc.dart';
 import 'package:ventura/features/appointment/presentation/pages/appointment_details_page.dart';
@@ -46,7 +47,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
 
     if (user == null) {
       ToastService.showError('User not logged in, navigating to sign-in page');
-      Navigator.pushNamedAndRemoveUntil(context, '/sign-in', (_) => false);
+      context.read<AuthBloc>().add(AuthSignOut());
       return;
     }
     context.read<AppointmentBloc>().add(AppointmentGetEvent(userId: user.id));
@@ -157,11 +158,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
             } else if (state is AppointmentDeleteSuccessState) {
               User? user = UserService().user;
               if (user == null) {
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/sign-in',
-                  (_) => false,
-                );
+                context.read<AuthBloc>().add(AuthSignOut());
               } else {
                 context.read<AppointmentBloc>().add(
                   AppointmentGetEvent(userId: user.id),
