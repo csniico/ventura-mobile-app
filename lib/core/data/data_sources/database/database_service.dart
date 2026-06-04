@@ -44,6 +44,9 @@ class DatabaseService {
   Future<void> signOut() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
+    // Also drop the cached business; otherwise getUser() re-injects this stale
+    // blob into the next account that loads, mis-routing the auth gate.
+    await prefs.remove(_businessKey);
   }
 
   Future<BusinessModel> saveBusiness(BusinessModel business) async {

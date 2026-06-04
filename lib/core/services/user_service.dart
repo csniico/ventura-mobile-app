@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:ventura/config/network_module.dart';
 import 'package:ventura/core/data/models/user_model.dart';
 import 'package:ventura/core/data/data_sources/database/database_service.dart';
 
@@ -31,6 +32,8 @@ class UserService {
 
   Future<void> signOut() async {
     await _databaseService.signOut();
+    // Drop persisted session cookies so the next sign-in starts clean.
+    await NetworkModule.instance.clearCookies();
     clearUser();
   }
 
