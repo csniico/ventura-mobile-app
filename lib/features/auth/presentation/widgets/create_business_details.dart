@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ventura/core/domain/entities/user_entity.dart';
-import 'package:ventura/core/presentation/pages/main_screen.dart';
 import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ventura/features/auth/presentation/cubit/business_creation_cubit.dart';
@@ -43,15 +42,14 @@ class _CreateBusinessDetailsState extends State<CreateBusinessDetails> {
             break;
           case BusinessCreateSuccess():
             ToastService.showSuccess('Business profile created successfully');
+            // Dispatch only; the reactive home in app.dart routes the now-complete
+            // user to MainScreen. Pushing MainScreen here with removeUntil would
+            // tear down that home and break later auth-state-driven navigation.
             context.read<AuthBloc>().add(
               BusinessProfileCreated(
                 user: state.user,
                 business: state.business,
               ),
-            );
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => MainScreen()),
-              (_) => false,
             );
             break;
           default:

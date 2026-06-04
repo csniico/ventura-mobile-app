@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 
 class NotSignedInPage extends StatelessWidget {
   const NotSignedInPage({super.key});
@@ -12,11 +14,9 @@ class NotSignedInPage extends StatelessWidget {
           Text("UnAuthenticated"),
           TextButton(
             onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/sign-in',
-                (_) => false,
-              );
+              // Clear the session and let the reactive home (app.dart) route to
+              // SignInPage, rather than tearing down the home with removeUntil.
+              context.read<AuthBloc>().add(AuthSignOut());
             },
             child: Row(
               children: [

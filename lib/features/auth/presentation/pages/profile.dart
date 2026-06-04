@@ -27,11 +27,10 @@ class _ProfileState extends State<Profile> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
-          if (state is Unauthenticated) {
-            Navigator.of(
-              context,
-            ).pushNamedAndRemoveUntil('/sign-in', (_) => false);
-          }
+          // Sign-out navigation is owned by the reactive home in app.dart
+          // (Unauthenticated -> SignInPage). Pushing here with removeUntil would
+          // tear down that home and break later auth-state-driven navigation,
+          // so we intentionally do nothing.
         },
         builder: (context, state) {
           if (state is Authenticated) {
