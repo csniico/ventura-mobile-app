@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:ventura/core/presentation/pages/main_screen.dart';
 import 'package:ventura/core/services/toast_service.dart';
 import 'package:ventura/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ventura/features/auth/presentation/cubit/login_cubit.dart';
@@ -151,13 +150,13 @@ class _SignInWithGoogleState extends State<SignInWithGoogle> {
           if (mounted) {
             setState(() => isLoading = false);
           }
-          // Update AuthBloc session
+          // Hand the user to the session bloc and let the reactive router
+          // (App in app.dart) decide the destination based on auth state:
+          // unverified -> verify email, no business -> create business,
+          // complete -> main. Do NOT force-navigate to MainScreen here, or
+          // unverified/incomplete users would be dropped onto a screen they
+          // are not authorized for.
           context.read<AuthBloc>().add(AuthSessionUpdated(state.user));
-          // Manually navigate to MainScreen
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const MainScreen()),
-            (route) => false,
-          );
         } else if (state is LoginError) {
           if (mounted) {
             setState(() => isLoading = false);
