@@ -133,12 +133,14 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                             label: 'Verification Code',
                             child: TextFormField(
                               controller: _codeController,
-                              keyboardType: TextInputType.number,
+                              keyboardType: TextInputType.text,
+                              autocorrect: false,
+                              enableSuggestions: false,
                               maxLength: 6,
                               style: theme.textTheme.bodyMedium,
                               decoration: _fieldDecoration(
                                 context,
-                                hint: 'Enter 6-digit code',
+                                hint: 'Enter 6-character code',
                                 icon: HugeIcons.strokeRoundedMailSecure01,
                               ),
                               validator: (v) => (v == null || v.isEmpty)
