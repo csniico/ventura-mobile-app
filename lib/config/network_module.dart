@@ -10,6 +10,11 @@ class NetworkModule {
 
   late final Dio dio;
 
+  PersistCookieJar? _cookieJar;
+
+  /// Completes once the cookie jar and interceptors are wired up.
+  late final Future<void> _ready;
+
   NetworkModule._internal() {
     dio = Dio();
 
@@ -17,19 +22,28 @@ class NetworkModule {
     dio.options.connectTimeout = const Duration(seconds: 100);
     dio.options.receiveTimeout = const Duration(seconds: 100);
 
-    //   initialize cookieJar
-    //   for persistent login (requires path_provider)
-    //   Use .then() to handle the Future since constructors cannot be async
-    getApplicationDocumentsDirectory().then((appDocDir) {
-      final cookieJar = PersistCookieJar(
-        storage: FileStorage(("${appDocDir.path}/.cookies")),
-      );
+    _ready = _init();
+  }
 
-      //   add cookieManager interceptor (must be before AuthInterceptor)
-      dio.interceptors.add(CookieManager(cookieJar));
+  Future<void> _init() async {
+    //   initialize cookieJar for persistent login (requires path_provider)
+    final appDocDir = await getApplicationDocumentsDirectory();
+    final cookieJar = PersistCookieJar(
+      storage: FileStorage("${appDocDir.path}/.cookies"),
+    );
+    _cookieJar = cookieJar;
 
-      //   add auth interceptor for automatic token refresh
-      dio.interceptors.add(AuthInterceptor(dio));
-    });
+    //   add cookieManager interceptor (must be before AuthInterceptor)
+    dio.interceptors.add(CookieManager(cookieJar));
+
+    //   add auth interceptor for automatic token refresh
+    dio.interceptors.add(AuthInterceptor(dio));
+  }
+
+  /// Clears all persisted auth cookies (access/refresh tokens). Call on sign-out
+  /// so stale session cookies don't leak into the next sign-in.
+  Future<void> clearCookies() async {
+    await _ready;
+    await _cookieJar?.deleteAll();
   }
 }
